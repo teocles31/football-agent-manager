@@ -5784,7 +5784,7 @@ function lvSide(c,mine,lu){const xi=lu.xi,on=xi.map(p=>({id:p.id,r:p._r||p.pos})
 function lvQuick(comp,m,neutral,ko){const H=G.clubs[m[0]],A=G.clubs[m[1]],lh=lineup(H.id),la=lineup(A.id),sf=styleFx(H,A,lh,la,ko),fh=matchFx(H,lh,la,ko,!neutral),fa=matchFx(A,la,lh,ko,false);
   const d=clamp(lh.str-la.str+(neutral?0:1.8)+tmpB(H)-tmpB(A)+sf.d+fh.d-fa.d,-12,12);return[poisson(1.4*Math.exp(d/18)*sf.h),poisson(1.12*Math.exp(-d/18)*sf.a)];}
 function lvOthers(c,day,me){const out=[],add=(m,neutral,ko)=>{if(!m||m===me||(m[2]!=null&&m[2]>=0))return;const k=lvKey(c,m,day);const sc=lvQuick(c,m,neutral,ko),gm=[];
-    [0,1].forEach(i=>{for(let g=0;g<sc[i];g++)gm.push([ri(1,90),i]);});gm.sort((a,b)=>a[0]-b[0]);(G.liveRes=G.liveRes||{})[k]={sc};out.push({h:m[0],a:m[1],sc,gm});};
+    {const ms=[];for(let g=0;g<sc[0]+sc[1];g++){let x=0;for(let t=0;t<60;t++){x=ri(1,90);if(ms.every(y=>Math.abs(y-x)>=3))break;}ms.push(x);}ms.sort((a,b)=>a-b);const who=shuffle(Array(sc[0]).fill(0).concat(Array(sc[1]).fill(1)));ms.forEach((x,j)=>gm.push([x,who[j]]));}(G.liveRes=G.liveRes||{})[k]={sc};out.push({h:m[0],a:m[1],sc,gm});};
   if(c.rounds)c.rounds.forEach(rd=>{if(!rd.done)rd.m.forEach(m=>{if(mDay(rd.d,m)===day)add(m,false,false);});});
   if(c.ko)c.ko.forEach(st=>st.d.forEach((dd,leg)=>{if(dd!==day||!st.ties)return;st.ties.forEach(t=>add(t.m[leg],st.d.length===1&&st.n==='Final',true));}));
   return out;}
@@ -5868,7 +5868,8 @@ function lvStep(){const L=G.live;if(!L||L.phase==='end'||L.phase==='int'||L.pend
   const d=sh-sa+(L.neutral?0:1.8)+tmpB(H)-tmpB(A)+sf.d+L.fx[0]-L.fx[1]+lvCoachB(L,0,m)-lvCoachB(L,1,m);
   if(!L.aiT){L.aiT=1;L.sd.forEach((S,k)=>{if(!S.mine)lvAITac(S,L.sd[1-k],L.age?L.age[k]:27);});}const T0=lvTac(L,0),T1=lvTac(L,1),dd=d+T0.d-T1.d;
   const dc=clamp(dd,-12,12),lam=[1.4*Math.exp(dc/21)*sf.h*T0.gf*T1.ga/90,1.12*Math.exp(-dc/21)*sf.a*T1.gf*T0.ga/90];[0,1].forEach(k=>{const ld=L.sc[k]-L.sc[1-k];if(ld>=4)lam[k]*=.4;else if(ld>=3)lam[k]*=.6;});L.dom=L.dom*.85+.15*(lam[0]/(lam[0]+lam[1]));lvDuels(L);
-  [0,1].forEach(i=>{const S=L.sd[i],cn=G.clubs[S.c].n;if(L.pendPen)return;if(Math.random()<lam[i]){if(Math.random()<.085){lvPenAward(L,i);return;}const pen=false,pt=S.mine&&o&&o.pen&&S.on.some(x=>x.id===o.pen)?G.P[o.pen]:null;
+  const gGap=()=>(L.gl||[]).length&&m-L.gl[L.gl.length-1][0]<3;
+  (Math.random()<.5?[0,1]:[1,0]).forEach(i=>{const S=L.sd[i],cn=G.clubs[S.c].n;if(L.pendPen||L.penAni)return;if(Math.random()<lam[i]&&!gGap()){if(Math.random()<.085){lvPenAward(L,i);return;}const pen=false,pt=S.mine&&o&&o.pen&&S.on.some(x=>x.id===o.pen)?G.P[o.pen]:null;
       const on=id=>id&&S.on.some(x=>x.id===id)?G.P[id]:null,rr=Math.random(),fk=!pen&&S.mine&&o&&rr<.09?on(o.fk):null,ck=!pen&&!fk&&S.mine&&o&&rr<.24?on(o.ck):null;
       let sc=pen&&pt?pt:fk||lvPick(S,p=>GW[p.pos]*Math.pow(p.ovr/70,2)*fnGW(S,p));if(ck&&sc===ck)sc=lvPick(S,p=>p!==ck?(p.pos==='ZAG'||p.pos==='ATA'?3:1):0)||sc;if(!sc)return;S.g[sc.id]=(S.g[sc.id]||0)+1;L.sc[i]++;
       let as=null,sp='';if(ck&&ck!==sc){as=ck;S.a[as.id]=(S.a[as.id]||0)+1;sp=' de cabeça, no escanteio de '+esc(shortN(as.name));}else if(fk)sp=' cobra a falta no ângulo';
