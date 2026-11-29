@@ -7349,7 +7349,7 @@ function mORsc(){const p=G.P[ui.modal.pid],c=ownC();if(!p||!c||p.club!==c.id){ui
     '<p class="small muted">Chance de ele aceitar: <b>'+Math.round(ch*100)+'%</b>. Reserva, veterano ou contrato no fim aceitam mais fácil.</p>'+(cd?'<p class="small nok">Ele recusou há pouco. Nova conversa a partir de '+fdate(p.orCd,true)+'.</p>':'')+
     '<div class="acts"><button class="btn pri" data-a="orscdo" data-p="'+p.id+'" data-v="acordo"'+(cd||noAP||c.bud<fa?' disabled':'')+'>Propor acordo</button></div></div>'+
    '<div class="evb c-warn"><h3>'+icoS('no')+'Unilateral</h3><p class="small">Sempre funciona. O clube paga <b>'+fmt(fu)+'</b> (tudo o que falta do contrato, até 24 meses).</p><ul class="small resc-l">'+
-    (tr>=72?'<li>'+esc(c.coach.n)+' confia muito nele: a relação com o técnico cai e o time rende menos por algumas semanas.</li>':'')+
+    (tr>=72&&!G.mgr?'<li>'+esc(c.coach.n)+' confia muito nele: a relação com o técnico cai e o time rende menos por algumas semanas.</li>':'')+
     '<li>A torcida não gosta'+(il===2?', e muito: ele é ídolo do clube':'')+'.</li></ul>'+
     '<div class="acts"><button class="btn danger" data-a="orscdo" data-p="'+p.id+'" data-v="force"'+(noAP||c.bud<fu?' disabled':'')+'>Rescindir mesmo assim</button></div>'+(c.bud<fu?'<p class="small nok">Caixa do clube insuficiente.</p>':'')+'</div>'+
    '<div class="acts"><button class="btn" data-a="close">Cancelar</button></div></div>';}
@@ -7368,12 +7368,12 @@ function mOAct(){const p=G.P[ui.modal.pid],c=ownC(),o=G.own;if(!p||!c||p.club!==
   const kp=[['Valor',fmt(value(p))],['Salário',fmt(p.wage||0)+'/sem'],['Contrato','até '+fmonth(p.ce)],['Situação',p.injury>0?'Lesionado · '+p.injury+' sem':xi?'Titular':'Reserva']];
   return'<div class="sheet"><span class="eyebrow">'+esc(c.n)+' · '+posN(p)+'</span><div class="neg-h">'+avatar(p,52)+'<div class="grow"><h2>'+esc(p.name)+'</h2><div class="small muted">'+p.age+' anos · nível '+p.ovr+' · potencial '+potTxt(p)+'</div></div></div>'+
    '<div class="kpis">'+kp.map(k=>'<div class="kpi"><span>'+k[0]+'</span><b class="small-b">'+k[1]+'</b></div>').join('')+'</div>'+
-   '<p class="small">Confiança de '+esc(c.coach.n)+': <span class="ctr '+L[0]+'"><span class="ctr-b"><i style="width:'+t+'%"></i></span>'+L[1]+'</span></p>'+(x?'<p class="small okk">À venda por '+fmt(x.price)+'.</p>':'')+
+   '<p class="small">'+(G.mgr?'Sua confiança nele':'Confiança de '+esc(c.coach.n))+': <span class="ctr '+L[0]+'"><span class="ctr-b"><i style="width:'+t+'%"></i></span>'+L[1]+'</span></p>'+(x?'<p class="small okk">À venda por '+fmt(x.price)+'.</p>':'')+
    (isClient(p)||p.loan||p.lent?'<p class="small muted">'+(isClient(p)?'Seu cliente: as negociações dele são feitas pela agência.':'Jogador emprestado.')+'</p>':elActs(p,o))+grpMvBtn(p)+
    '<div class="acts"><button class="btn" data-a="player" data-p="'+p.id+'">Ver perfil completo</button><button class="btn" data-a="close">Fechar</button></div></div>';}
 function mOSell(){const p=G.P[ui.modal.pid],c=ownC();if(!p||!c||p.club!==c.id){ui.modal=null;return'';}const v=value(p),t=cTrust(p),win=winOpen(regOf(c));
   return'<div class="sheet"><span class="eyebrow">Vender jogador · '+esc(c.n)+'</span><div class="neg-h">'+avatar(p,48)+'<div class="grow"><h2>'+esc(p.name)+'</h2><div class="small muted">'+posN(p)+' · '+p.age+' anos · nível '+p.ovr+' · valor '+fmt(v)+'</div></div></div>'+
-   (t>=72?'<p class="small warnk">'+esc(c.coach.n)+' confia muito nele. Vender abala a relação com o técnico e o time rende menos por algumas semanas.</p>':'')+
+   (t>=72&&!G.mgr?'<p class="small warnk">'+esc(c.coach.n)+' confia muito nele. Vender abala a relação com o técnico e o time rende menos por algumas semanas.</p>':'')+
    '<div class="evb c-good"><h3>'+icoS('money')+'Colocar à venda</h3><p class="small muted">Escolha o preço. Mais barato sai rápido; mais caro pode demorar ou não sair. Os clubes fazem propostas toda semana com a janela aberta. Gasta 1 ação.</p><div class="sale-b">'+
     SALEP.map((q,k)=>'<button class="btn sm" data-a="saleon" data-p="'+p.id+'" data-k="'+k+'"'+(G.ap<1?' disabled':'')+'>'+fmt(nice(v*q[0]))+'<small>'+q[1]+'</small></button>').join('')+'</div></div>'+
    '<div class="evb c-warn"><h3>'+icoS('deal')+'Vender agora</h3><p class="small muted">Oferece ao mercado na hora, pelo valor de mercado (variação de 10% para baixo a 15% para cima). Precisa da janela aberta e de algum clube interessado.</p><div class="acts"><button class="btn" data-a="sellp" data-p="'+p.id+'"'+(win?'':' disabled')+'>'+(win?'Oferecer ao mercado':'Janela fechada')+'</button></div></div>'+
@@ -7405,7 +7405,7 @@ function saleWeek(){const o=G.own;if(!o||!o.sale)return;const c=ownC();if(!winOp
     pop({k:'good',ic:'money',ti:'Jogador vendido',tx:p.name+' foi vendido ao '+b.n+'.',ch:[['+'+fmt(x.price)+' no clube','good']].concat(hc)});}}
 function saleH(c,open){const o=G.own,sq=squad(c.id).filter(p=>!isClient(p)&&!p.loan).sort((a,b)=>POS.indexOf(a.pos)-POS.indexOf(b.pos)||b.ovr-a.ovr);
   return'<section><div class="sec-h"><h2>Vender '+hq('venda')+'</h2><p>Todo o elenco, por posição. Toque em Vender para escolher o preço ou oferecer ao mercado. '+(G.mgr?'Emprestados não aparecem.':'Seus clientes e emprestados não aparecem.')+'</p></div><div class="card list sale-l">'+
-   sq.map(p=>{const fresh=p.movedW&&G.d-p.movedW<180,x=o.sale&&o.sale[p.id],v=value(p);return'<div>'+avatar(p,30)+'<div class="grow"><b>'+plLink(p)+'</b> <span class="chip">'+posL(p)+'</span><div class="small muted segs"><span>Valor '+fmt(v)+'</span>'+(cTrust(p)>=72?' · <span class="warnk">técnico confia muito</span>':'')+(x?' · <span class="okk">à venda por '+fmt(x.price)+'</span>':'')+'</div></div>'+
+   sq.map(p=>{const fresh=p.movedW&&G.d-p.movedW<180,x=o.sale&&o.sale[p.id],v=value(p);return'<div>'+avatar(p,30)+'<div class="grow"><b>'+plLink(p)+'</b> <span class="chip">'+posL(p)+'</span><div class="small muted segs"><span>Valor '+fmt(v)+'</span>'+(cTrust(p)>=72&&!G.mgr?' · <span class="warnk">técnico confia muito</span>':'')+(x?' · <span class="okk">à venda por '+fmt(x.price)+'</span>':'')+'</div></div>'+
     (x?'<button class="btn sm" data-a="saleoff" data-p="'+p.id+'">Retirar</button>':fresh?'<span class="small muted">Chegou há pouco</span>':'<button class="btn sm" data-a="osell" data-p="'+p.id+'">Vender</button>')+'</div>';}).join('')+'</div></section>';}
 /* ---------- resumo da semana do meu time ---------- */
 const CT_W=['Vitória construída com paciência. O grupo fez exatamente o que pedimos.','Jogamos com intensidade do começo ao fim. Merecemos.','Ganhamos, mas ainda dá para melhorar na saída de bola.'];
@@ -7881,14 +7881,14 @@ function cTrust(p){const c=club(p);if(!c)return 0;const sq=squad(c.id).filter(x=
   let t=22+(rk<0?0:rk<f?36:rk===f?17:rk===f+1?7:0)+Math.min(22,T.ap*1.1)+(T.ap>=3?clamp((T.avg-6.6)*18,-12,14):0)+(p.age>=29&&rk<f?5:0)+((p.boost||0)>0?6:0)-(p.injury>0?4:0)-(p.movedW&&G.d-p.movedW<60?8:0);
   return clamp(Math.round(t),3,99);}
 const ctrL=t=>t>=72?['hi','Confiança alta']:t>=50?['mid','Confiança média']:['lo','Confiança baixa'];
-function sellHit(p,c,t){const o=G.own;if(!o||!c||t<55)return[];const k=c.coach.n;o.crel=o.crel==null?60:o.crel;
+function sellHit(p,c,t){const o=G.own;if(!o||!c||t<55||G.mgr)return[];const k=c.coach.n;o.crel=o.crel==null?60:o.crel;
   if(t>=72){const d=8+Math.round((t-72)*.3),v=-(1+(t-72)*.03);o.crel=clamp(o.crel-d,0,100);c.tb={v:Math.min(v,c.tb&&c.tb.until>G.d?c.tb.v:0),until:G.d+28};
     squad(c.id).forEach(x=>x.morale=clamp((x.morale||60)-3,0,100));news(k+', técnico do '+c.n+', não gostou da venda de '+p.name+': "Era um dos meus homens de confiança. Vamos sentir."','clube');
     return[['Relação com o técnico -'+d,'bad'],['Time abalado por 4 sem','bad']];}
   o.crel=clamp(o.crel-3,0,100);return[['Relação com o técnico -3','warn']];}
 function sellTo(p,b,price){const c=ownC(),t=cTrust(p);sellTo0(p,b,price);G._sh=sellHit(p,c,t);}
 {const cb=EV.clubbid;EV.clubbid=function(e){const r=cb(e),p=G.P[e.pid];if(!p||!G.own||p.club!==G.own.cid)return r;const t=cTrust(p);
-  if(t>=72)r.text+=' Atenção: '+ownC().coach.n+' confia muito nele. Vender agora abala a relação com o técnico e o time sente por algumas semanas.';
+  if(t>=72&&!G.mgr)r.text+=' Atenção: '+ownC().coach.n+' confia muito nele. Vender agora abala a relação com o técnico e o time sente por algumas semanas.';
   r.choices.forEach(ch=>{const run=ch.run;ch.run=function(){G._sh=null;const x=run.apply(this,arguments);if(G._sh&&G._sh.length&&x&&x.chips)x.chips=x.chips.concat(G._sh);G._sh=null;return x;};});return r;};}
 
 /* ================= ELENCO DO CLUBE: VAGAS POR POSIÇÃO E LISTA COMPLETA ================= */
