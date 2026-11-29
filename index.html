@@ -5660,7 +5660,9 @@ function mgrBench(c){const o=ownOf(c);if(!o)return[];const xi=new Set(mgrMap(c).
   o.bench=byPos(o.bench.filter(id=>{const p=G.P[id];return p&&p.club===c.id&&!p.lent&&!xi.has(id);}).slice(0,8));return o.bench;}
 /* os 11 do técnico: quem você escolheu; vaga de lesionado ou suspenso é preenchida sozinha */
 function mgrXI(c,av,sc){const o=ownOf(c),S=slotsOf(o),CL=cellsOf(o),avS=new Set(av),used=new Set(),xi=new Array(S.length).fill(null),gaps=[];
-  S.forEach((pos,i)=>{const p=o.xi&&G.P[o.xi[i]];if(p&&avS.has(p)&&!used.has(p)&&p.club===c.id){used.add(p);p._r=pos;p._c=CL[i];xi[i]=p;}else gaps.push(i);});
+  /* garoto da base chamado para completar o time também vale (a escalação automática usa a base quando falta gente) */
+  const okB=p=>p.yb&&!p.injury&&!p.lent&&!isSus(p)&&condOf(p)>=50;
+  S.forEach((pos,i)=>{const p=o.xi&&G.P[o.xi[i]];if(p&&(avS.has(p)||okB(p))&&!used.has(p)&&p.club===c.id){used.add(p);p._r=pos;p._c=CL[i];xi[i]=p;}else gaps.push(i);});
   if(gaps.length&&!o.xi){const by={};av.filter(p=>!used.has(p)).forEach(p=>(by[p.pos]||(by[p.pos]=[])).push(p));Object.values(by).forEach(a=>a.sort((x,y)=>sc(y)-sc(x)));
     const F={};POS.forEach(p=>{const n=gaps.filter(i=>S[i]===p).length;if(n)F[p]=n;});const fill=fillXI(by,sc,c.id,F);
     gaps.forEach(i=>{const k=fill.findIndex(p=>p._r===S[i]);if(k>=0){xi[i]=fill.splice(k,1)[0];xi[i]._c=CL[i];}});
@@ -6089,8 +6091,9 @@ function mMgOff(){const m=G.mgOff;if(m&&m.k==='nt')return mNtOff();const fr=G.cl
 /* fase ou rodada de um jogo: "Rodada 12 de 38", "Fase de liga · rodada 3 de 5", "Oitavas de final · jogo de volta" */
 function fxStage(f){const c=f.c;if(f.st&&f.sm)return f.st;if(f.st)return f.st+(f.legs>1?' · jogo de '+(f.leg?'volta':'ida'):f.st==='Final'?'':' · jogo único');
   if(f.ri==null)return'';const n=(f.ri+1)+'ª rodada';return c.t==='L'?'Rodada '+(f.ri+1)+' de '+f.rn:isLP(c)?'Fase de liga · rodada '+(f.ri+1)+' de '+f.rn:c.groups?'Fase de grupos · '+n+' de '+f.rn:n;}
-function mgrNextH(c){const F=fixturesOf(c.id,G.d,G.d+240),f=F.find(x=>x.m&&(x.m[2]==null||x.m[2]<0))||F[0];
-  if(!f)return'<section class="card nx-card">'+cardH('cup','Próximo jogo')+'<p class="small muted">Nenhum jogo marcado por enquanto. Avance para a próxima temporada.</p><div class="acts"><button class="btn pri" data-a="next">Avançar</button></div></section>';
+function mgrNextH(c){const F=fixturesOf(c.id,G.d,G.d+240),f=F.find(x=>x.m&&(x.m[2]==null||x.m[2]<0))||F.find(x=>!x.m);
+  /* jogo já disputado não conta: sem próximo jogo, o card diz que a temporada do clube acabou */
+  if(!f)return'<section class="card nx-card">'+cardH('cup','Próximo jogo')+'<p class="small muted">'+(G.uni?'A temporada do '+esc(c.n)+' terminou. A próxima começa em janeiro: avance para chegar lá.':'Nenhum jogo marcado por enquanto.')+'</p><div class="acts"><button class="btn pri" data-a="next">Avançar</button></div></section>';
   const oid=f.m?(f.m[0]===c.id?f.m[1]:f.m[0]):null,op=oid!=null?G.clubs[oid]:null,home=f.m&&f.m[0]===c.id,pos=op?leaguePos(op.id):null,dd=Math.max(0,f.d-G.d);
   const t=(x,lbl)=>'<div class="nx-t">'+(x?crest(x,40)+'<b>'+(x===c?esc(x.n):'<button class="lnk" data-a="club" data-c="'+x.id+'">'+esc(x.n)+'</button>')+'</b>':'<span class="crest" style="width:40px;height:46px"></span><b>A definir</b>')+'<span class="small muted">'+lbl+'</span></div>';
   return'<section class="card nx-card c-gold">'+cardH('cup','Próximo jogo','<span class="chip">'+(dd===0?'hoje':dd===1?'amanhã':'em '+dd+' dias')+'</span>')+
