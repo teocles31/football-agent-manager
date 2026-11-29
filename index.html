@@ -2906,7 +2906,7 @@ function statLine(comp,lu,gf,ga){const all=lu.xi.concat(lu.subs),ng=new Map(),na
     rt=clamp(Math.round(rt*10)/10,3,10);if(LV&&LV.rb)rt=lvRt(LV,p.id,gf,ga);
     const s=p.st[comp.id]||(p.st[comp.id]=[0,0,0,0,0,0]);s[0]++;s[1]+=g;s[2]+=a;s[3]+=Math.round(rt*10);cardsFor(p,s,sub,LV,comp,G.d);if(ga===0&&!sub&&(p.pos==='GOL'||p.pos==='ZAG'||p.pos==='LAT'))s[4]++;
     p.lr.push(Math.round(rt*10));if(p.lr.length>5)p.lr.shift();p.fat=(p.fat||0)+(sub?.5:1);p.wkg=(p.wkg||0)+1;
-    if(LV?LV.inj.includes(p.id)&&!p.injury:Math.random()<injRisk(p,sub))injure(p);
+    if(LV?LV.inj.includes(p.id)&&!p.injury:Math.random()<injRisk(p,sub)){injure(p);const x=LV&&LV.injX&&LV.injX[p.id];if(x){p.injury+=x;news(p.name+' jogou machucado e agravou a lesão: '+p.injury+' semanas fora.','clube');}}
     out.push([p,rt,g,a,sub]);});
   return out;}
 /* mata-mata */
@@ -5864,6 +5864,8 @@ function lvAI(L,i){const S=L.sd[i],m=L.min;if(S.mine)return;
 const LV_CH=['chuta para fora','manda por cima do gol','acerta a trave','cabeceia rente à trave','obriga o goleiro a fazer grande defesa','perde chance clara cara a cara'];
 function lvStep(){const L=G.live;if(!L||L.phase==='end'||L.phase==='int'||L.pendPen||L.penAni)return;if(L.phase==='pens'){lvPenKick();return;}if(L.phase==='pre')L.phase='1t';L.min++;const m=L.min,[SH,SA]=L.sd,H=G.clubs[SH.c],A=G.clubs[SA.c],o=G.own;
   L.sd.forEach(S=>{const c=G.clubs[S.c],fis=S.mine&&c.coach.sk?c.coach.sk.fis:1;S.on.forEach(x=>{const p=G.P[x.id];if(!p)return;const dr=lvIntK(S)*.34+(S.st==='pre'?.1:0)+(S.st==='ret'?-.05:0)+(p.age>=31?.06:0)-(fis-1)*.02-(p.trait==='profissional'?.03:0);S.en[x.id]=Math.max(15,S.en[x.id]-dr);});});
+  L.sd.forEach((S,i)=>{(S.inj||[]).forEach(id=>{const x=S.on.find(y=>y.id===id);if(!x)return;const p=G.P[id],m0=(S.injM||{})[id];if(m0==null)return;S.en[id]=Math.min(S.en[id],10);lvAdd(S,id,-.02);
+    const k=Math.min(6,Math.floor((L.min-m0)/15)),X=S.injX||(S.injX={});if(k>(X[id]||0)){X[id]=k;if(S.mine&&p)lvEv(L,i,'inj','✚ '+esc(shortN(p.name))+' segue em campo machucado: a lesão piora (+'+k+' sem de recuperação).');}});});
   const sh=lvStr(SH),sa=lvStr(SA),sv=[H.coach.st,A.coach.st],fm0=o?o.fm:null,my=L.sd[lvMy(L)];H.coach.st=SH.st;A.coach.st=SA.st;if(o&&my.fm)o.fm=my.fm;
   let sf;try{sf=styleFx(H,A,{str:sh,age:L.age[0]},{str:sa,age:L.age[1]},L.ko);}finally{H.coach.st=sv[0];A.coach.st=sv[1];if(o)o.fm=fm0;}
   const d=sh-sa+(L.neutral?0:1.8)+tmpB(H)-tmpB(A)+sf.d+L.fx[0]-L.fx[1]+lvCoachB(L,0,m)-lvCoachB(L,1,m);
@@ -5880,7 +5882,7 @@ function lvStep(){const L=G.live;if(!L||L.phase==='end'||L.phase==='int'||L.pend
       const cr=wpick(S.on.filter(y=>y.id!==p.id&&y.r!=='GOL'),y=>AW[y.r]||1);if(cr)lvAdd(S,cr.id,.06);if(sv&&gk)lvAdd(O,gk.id,.25);else{const df=wpick(O.on.filter(y=>y.r!=='GOL'),y=>y.r==='ZAG'?2:y.r==='LAT'||y.r==='VOL'?1.3:.3);if(df)lvAdd(O,df.id,.06);}}}
     S.on.slice().forEach(x=>{const p=G.P[x.id];if(!p)return;if(Math.random()<YC[p.pos]/90*(S.int==='for'?1.4:S.int==='lev'?.7:1)){if(S.yc[p.id]){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') leva o segundo amarelo e é expulso.');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}else{S.yc[p.id]=1;lvEv(L,i,'yc','🟨 '+esc(p.name)+' ('+esc(cn)+') leva amarelo.');}}
       else if(Math.random()<.006/90){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') é expulso direto!');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}
-      else if(!S.inj.includes(p.id)&&Math.random()<injRisk(p,false)/90*.7*(S.int==='for'?1.25:S.int==='lev'?.85:1)){S.inj.push(p.id);S.en[p.id]=15;lvEv(L,i,'inj','✚ '+esc(p.name)+' ('+esc(cn)+') se machuca'+(S.mine?' e precisa sair.':'.'));if(S.mine){L.pause=1;ui.lvOpp=false;ui.lvOut=p.id;}}});
+      else if(!S.inj.includes(p.id)&&Math.random()<injRisk(p,false)/90*.7*(S.int==='for'?1.25:S.int==='lev'?.85:1)){S.inj.push(p.id);(S.injM=S.injM||{})[p.id]=L.min;S.en[p.id]=15;lvEv(L,i,'inj','✚ '+esc(p.name)+' ('+esc(cn)+') se machuca'+(S.mine?' e precisa sair.':'.'));if(S.mine){L.pause=1;ui.lvOpp=false;ui.lvOut=p.id;}}});
     lvAI(L,i);});
   if(m===45){L.phase='int';L.pause=1;lvEv(L,-1,'sys','Intervalo: '+L.sc[0]+' a '+L.sc[1]);lvFxSet(L,'int','Intervalo',shortN(H.n)+' '+L.sc[0]+' – '+L.sc[1]+' '+shortN(A.n));}
   if(m>=90){lvFinalB(L);lvEv(L,-1,'sys','Fim de jogo: '+L.sc[0]+' a '+L.sc[1]);
@@ -5896,7 +5898,7 @@ function lvPenKick(){const L=G.live,P=L.pk;if(!P)return;const n=P.n,i=n%2,r=Math
   const a=P.log[0].length,b=P.log[1].length,s0=P.sc[0],s1=P.sc[1];let done=false;
   if(a<=5&&b<=5){if(s0+(5-a)<s1||s1+(5-b)<s0)done=true;}if(a===b&&a>=5&&s0!==s1)done=true;
   if(done){const w=s0>s1?L.sd[0].c:L.sd[1].c;L.pw=w;L.ps=[s0,s1];lvEv(L,-1,'sys','Pênaltis: '+s0+' a '+s1+'. '+esc(G.clubs[w].n)+' se classifica!');L.phase='end';L.pause=1;lvFxSet(L,'fim',G.clubs[w].n+' passa!','Pênaltis '+s0+' – '+s1);}}
-function lvFinish(){const L=G.live;if(!L||L.phase!=='end')return;(G.liveRes=G.liveRes||{})[L.k]={sc:L.sc.slice(),str:L.str,sd:L.sd.map(S=>({st:S.st0,used:S.used,g:S.g,a:S.a,yc:S.yc,rc:S.rc,inj:S.inj,rb:S.rb}))};
+function lvFinish(){const L=G.live;if(!L||L.phase!=='end')return;(G.liveRes=G.liveRes||{})[L.k]={sc:L.sc.slice(),str:L.str,sd:L.sd.map(S=>({st:S.st0,used:S.used,g:S.g,a:S.a,yc:S.yc,rc:S.rc,inj:S.inj,injX:S.injX||{},rb:S.rb}))};
   if(L.pw!=null&&L.tie)(G.lvPen=G.lvPen||{})[L.tie.a+'|'+L.tie.b]=L.pw;G.live=null;ui.lvOut=null;clearInterval(LVT);LVT=null;
   const w=G.lw;if(w){processDay(w.d,false);w.d++;}ui.tab='clube';ui.osub='geral';ui.lvOpp=false;save();render();window.scrollTo(0,0);}
 function lvLu(LV,i){const S=LV.sd[i],xi=S.st.map(id=>G.P[id]).filter(Boolean),subs=S.used.map(id=>G.P[id]).filter(Boolean),avg=xi.reduce((t,p)=>t+p.ovr,0)/Math.max(1,xi.length);
@@ -5965,7 +5967,7 @@ function mLive(){const L=G.live,H=G.clubs[L.sd[0].c],A=G.clubs[L.sd[1].c],mi=lvM
   let ov=L.penAni?lvPenAniH(L):L.pendPen?lvPenH(L):'';const sel=!L.pendPen&&!end&&!ui.lvOpp&&L.pause&&ui.lvOut&&S.on.some(y=>y.id===ui.lvOut)?ui.lvOut:null;
   if(sel){const xo=S.on.find(y=>y.id===sel),q=G.P[sel],pp0=lvPP(S,q,xo);
     const enb=id=>{const v=Math.round(S.en[id]==null?100:S.en[id]);return'<span class="lv-en"><i class="'+(v<55?'lo':'')+'" style="width:'+v+'%"></i></span>';};
-    let sb='<section class="lv-subs" data-a="lvnop"><div class="lv-out"><span class="lv-tag out">SAI</span>'+avatar(q,32)+'<div class="grow"><b>'+esc(q.name)+'</b><small><span class="chip pchip" style="--pc:'+PC[q.pos]+'">'+cellDP(xo.c)+'</span> nível '+(q.ovr-pp0)+' · nota '+lvRt(S,q.id,L.sc[mi],L.sc[1-mi]).toFixed(1)+'</small></div>'+enb(q.id)+'<button class="mn-x" data-a="lvout" data-p="'+sel+'" aria-label="Fechar">✕</button></div>'+
+    let sb='<section class="lv-subs" data-a="lvnop"><div class="lv-out"><span class="lv-tag out">SAI</span>'+avatar(q,32)+'<div class="grow"><b>'+esc(q.name)+'</b><small><span class="chip pchip" style="--pc:'+PC[q.pos]+'">'+cellDP(xo.c)+'</span> nível '+(q.ovr-pp0)+' · nota '+lvRt(S,q.id,L.sc[mi],L.sc[1-mi]).toFixed(1)+(S.inj.includes(q.id)?'<b class="nok" style="display:block;white-space:normal;line-height:1.25">✚ Machucado: +1 sem fora a cada 15 min'+((S.injX||{})[q.id]?' (já +'+S.injX[q.id]+')':'')+'</b>':'')+'</small></div>'+enb(q.id)+'<button class="mn-x" data-a="lvout" data-p="'+sel+'" aria-label="Fechar">✕</button></div>'+
        '<div class="lv-fn"><span>Funções do jogador</span><div class="lv-fg">'+RL.map(x=>'<button class="lv-fb'+(rlOn(G.own,x[0],sel)?' on':'')+'" data-a="mgrole" data-k="'+x[0]+'" data-p="'+sel+'" title="'+x[1]+'"><i class="'+(x[0]==='cap'?'cap':'')+'">'+x[2]+'</i><small>'+rlLbl(G.own,x[0],sel,x[1])+'</small></button>').join('')+'</div></div>'+
        '<div class="lv-sw"><span>Trocar de posição com um titular <em>(não conta como substituição)</em></span><div class="lv-swl">'+S.on.filter(y=>y.id!==sel&&y.r!==xo.r&&G.P[y.id]).sort((a,b)=>POS.indexOf(a.r)-POS.indexOf(b.r)).map(y=>{const p=G.P[y.id],ppa=lvPP(S,q,y),ppb=lvPP(S,p,xo);return'<button class="lv-swb" data-a="lvswap" data-p="'+y.id+'" title="'+esc(p.name)+' vai para '+xo.r+', '+esc(q.name)+' vai para '+y.r+'"><span class="rel-pos" style="--pc:'+PC[y.r]+'">'+cellDP(y.c)+'</span>'+esc(shortN(p.name))+(ppa||ppb?' <i class="nok">⚠</i>':'')+'</button>';}).join('')+'</div></div>';
     if(S.subs>=5&&L.phase!=='pre')sb+='<p class="lv-tip">Você já fez as 5 substituições.</p>';
