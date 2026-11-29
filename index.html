@@ -6400,7 +6400,9 @@ const YC={GOL:.04,ZAG:.19,LAT:.15,VOL:.21,MEI:.12,ATA:.1};
    A suspensão só vale na competição em que o cartão saiu; a temporada nova começa sem cartões. */
 function susAdd(p,cid,n,day){const a=p.sus||(p.sus=[]);const x=a.find(y=>y.c===cid);if(x){x.n+=n;x.d=day;}else a.push({c:cid,n,d:day});}
 function isSus(p){if((p.suspTil||0)>G.d)return true;const a=p.sus;if(!a||!a.length)return false;let cc=G._cc;if(cc==null&&G.own&&p.club===G.own.cid)cc=ownNextComp();return cc!=null?a.some(x=>x.c===cc&&x.n>0):a.some(x=>x.n>0);}
-function ownNextComp(){const z=G._ncc;if(z&&z.d===G.d&&z.k===G.own.cid)return z.id;let id=null;try{const f=fixturesOf(G.own.cid,G.d,G.d+60).find(f=>f.m&&!(f.m[2]>=0));id=f?f.c.id:null;}catch(e){}G._ncc={d:G.d,k:G.own.cid,id};return id;}
+/* competição do próximo jogo do seu clube; o cache só vale enquanto aquele jogo ainda não foi disputado (senão a suspensão de uma competição vazava para a outra) */
+let NCC=null;
+function ownNextComp(){const z=NCC;if(z&&z.g===G&&z.d===G.d&&z.k===G.own.cid&&(!z.m||!(z.m[2]>=0)))return z.id;let id=null,mm=null;try{const f=fixturesOf(G.own.cid,G.d,G.d+60).find(f=>f.m&&!(f.m[2]>=0));id=f?f.c.id:null;mm=f?f.m:null;}catch(e){}NCC={d:G.d,k:G.own.cid,id,m:mm,g:G};return id;}
 function susTxt(p){if((p.suspTil||0)>G.d)return'Suspenso';const a=(p.sus||[]).filter(x=>x.n>0);if(!a.length)return'';return'Suspenso: '+a.map(x=>{const c=G.comps[x.c];return x.n+' jogo'+(x.n>1?'s':'')+(c?' ('+(c.sh||c.name)+')':'');}).join(', ');}
 /* depois de cada jogo: quem estava suspenso naquela competição cumpre um jogo */
 function susServe(comp,cid,day){squad(cid).forEach(p=>{const a=p.sus;if(!a)return;const x=a.find(y=>y.c===comp.id);if(x&&x.n>0&&x.d<day){x.n--;}p.sus=a.filter(y=>y.n>0);if(!p.sus.length)delete p.sus;});}
