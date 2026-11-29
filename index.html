@@ -3662,7 +3662,7 @@ function nwRun(){const w=G.lw,{snap,rep0,off0,d0,mFx,i0,e0}=w;
     if(G.mgr&&G.own){const t=ymd(d);if(G.ssY==null)G.ssY=t.y;if(t.y>G.ssY&&(t.m>1||t.dd>=3)){G.ssY=t.y;w.d=d;G.ssStop=1;ui.tab='clube';ui.osub='geral';
       pop({k:'info',ic:'cup',ti:'Começou a temporada '+t.y,tx:'Antes do primeiro jogo, prepare o time: reforços no Mercado, renovações no Elenco e a escalação na aba Time. Quando estiver pronto, toque em Jogar no card do próximo jogo (ou em Avançar).'});save();render();return;}}if(G.mgr&&G.own){const x=lvFind(d);if(x){w.d=d;if(mgrGaps(ownC()).length){save();mgrXIBlock();return;}lvStart(x);save();render();return;}}processDay(d,false);}
   G.lw=null;G.liveRes={};G.lvPen={};G.d=d0+7;
-  const mg=!!G.mgr;weeklyHealth();ptrWeek();u20Week(d0);develop();if(!mg)clientsWeekly();aiMarket();aiCoaches();if(!mg){genOffers();genMissions();}forEachOwn(ownWeek);if(!mg){careerWeek();pathWeek();offWeek();evoWeek();mindWeek();bizWeek();progWeek();bonWeek();inboxWeek();}if(!mg)paperWeek(d0);rumWeek();if(!mg){repWeek();yearWeek();}forEachOwn(capWeek);if(!mg)spBonWeek();if(mg)forEachOwn(mgrWeek);
+  const mg=!!G.mgr;weeklyHealth();ptrWeek();u20Week(d0);develop();if(!mg)clientsWeekly();aiMarket();aiCoaches();if(!mg){genOffers();genMissions();}forEachOwn(ownWeek);if(!mg){careerWeek();pathWeek();offWeek();evoWeek();mindWeek();bizWeek();progWeek();bonWeek();inboxWeek();}if(!mg)paperWeek(d0);rumWeek();if(!mg){repWeek();yearWeek();}forEachOwn(capWeek);if(!mg)spBonWeek();if(mg){forEachOwn(mgrWeek);try{histWeek();}catch(e){}}
   G.ags.forEach((a,i)=>{if(i>0)a.rep=clamp(a.rep+rnd(-.12,.14),5,98);});
   decWeek();
   if(G.money<0&&!G.mgr){G.debt++;if(G.debt>=6)G.over=true;else news('A agência está no vermelho há '+G.debt+' semana'+(G.debt>1?'s':'')+'. Com 6 semanas seguidas, você quebra.','agencia');}else G.debt=0;
@@ -4006,6 +4006,7 @@ function applyFx(p,c,fx,v){const ch=[],sg=x=>(x>0?'+':'')+x,cl=x=>x>0?'good':'ba
   if(fx.pr&&c){p.promise=true;ch.push(['Promessa de transferência','warn']);}
   return ch;}
 const EV={
+ hist(e){const H=HIST[e.k],p=e.pid!=null?G.P[e.pid]:null,c=ownC();const d=H&&c?H.f(p,c,G.own,e):null;return d||{title:'Semana tranquila',text:'Nada de novo no CT.',choices:[{label:'Ok',run(){return{t:'Sem novidades.',chips:[]};}}]};},
  rnd(ev){const d=RE[ev.id],p=G.P[ev.pid],c=club(p),v=ev.v,T=t=>fillT(t,p,c,v);
   return{title:d.t,text:T(d.x),choices:d.ch.map(ch=>{const cost=Math.round((ch.c||0)*v);
     return{label:T(ch.l)+(cost?' · '+fmt(cost):''),sub:T(ch.s||(ch.p!=null&&ch.p<1?'Pode dar errado.':'')),can:G.money>=cost,run(){
@@ -5649,7 +5650,7 @@ function fnGW(S,p){if(!S||!S.mine)return 1;const x=S.on.find(y=>y.id===p.id),o=m
 function fnGWp(p){const c=club(p),o=c&&mgrOwn(c),f=o&&p._c!=null&&fnOf(o,p._c);return f?f[5]:1;}
 const mgrAv=cid=>squad(cid).filter(p=>!p.injury&&!p.lent&&!isSus(p)&&condOf(p)>=50);
 /* por que o jogador não pode jogar (vazio = pode) */
-const mgrWhy=(p,c)=>!p?'saiu do clube':p.club!==c.id?'saiu do clube':p.lent?'emprestado':p.injury>0?(p.injT||'lesionado').toLowerCase():isSus(p)?'suspenso':condOf(p)<50?'exausto':'';
+const mgrWhy=(p,c)=>!p?'saiu do clube':p.club!==c.id?'saiu do clube':p.lent?'emprestado':p.injury>0?(p.injT||'lesionado').toLowerCase():(p.suspTil||0)>G.d&&p.awayW?p.awayW:isSus(p)?'suspenso':condOf(p)<50?'exausto':'';
 /* vagas vazias da escalação do técnico (só conta quando a escalação é sua) */
 function mgrGaps(c){const o=ownOf(c);if(!o||!o.xi)return[];const xi=mgrMap(c);return xi.map((p,i)=>p?-1:i).filter(i=>i>=0);}
 /* trava: com escalação incompleta não avança para o jogo */
@@ -6074,6 +6075,41 @@ function mgrFire(){const o=G.own,c=ownC();if(!o||G.mgOff)return;const me=c.coach
 function mgrMove(nc){const o=G.own,oc=ownC(),me=oc.coach,fm=o.fm;oc.coach=newCoach(oc.str,oc);oc.cf=newCf();oc.sack=0;
   G.events=G.events.filter(e=>e.oc==null||e.oc!==oc.id);G.owns=[];G.ownI=0;mgrTake(nc,me);G.own.fm=fm||'442';G.own.xi=null;G.own.xi=mgrCur(nc);G.own.bench=mgrAutoBench(nc);G.own.cap=G.own.pen=G.own.fk=G.own.ck=null;rlAuto(G.own,nc);
   news(me.n+' é o novo técnico do '+nc.n+'. No '+oc.n+', quem assume é '+oc.coach.n+'.','clube');}
+/* ===== histórias da semana (modo técnico): eventos pequenos e raros para o jogo não ficar só no "avançar" =====
+   No máximo uma a cada 3 semanas; a maioria é só clima, algumas mexem com moral, cansaço ou tiram alguém do próximo jogo. */
+const away=(p,why)=>{p.suspTil=G.d+7;p.awayW=why;};
+const teamMor=(c,v)=>squad(c.id).forEach(x=>x.morale=clamp((x.morale||60)+v,0,100));
+const HIST={
+ balada:{q:c=>squad(c.id).filter(p=>p.age<=29&&!p.yb&&!p.injury),f:(p,c,o)=>({title:'Flagrado na balada',text:'Um site de fofoca publicou fotos de '+p.name+' numa festa até as 5h da manhã, dois dias antes do jogo. A torcida já comenta nas redes.',choices:[
+   {label:'Multar e conversar',sub:'Ele treina normalmente, mas fica chateado.',run(){p.morale=clamp((p.morale||60)-8,0,100);p.fat=(p.fat||0)+1;return{t:p.name+' pagou a multa e pediu desculpas ao grupo.',chips:[['Moral dele -8','bad'],['Cansado para o próximo jogo','warn']]};}},
+   {label:'Afastar do próximo jogo',sub:'Exemplo para o elenco. Ele fica de fora uma partida.',run(){away(p,'afastado por indisciplina');teamMor(c,2);p.morale=clamp((p.morale||60)-12,0,100);return{t:p.name+' está fora do próximo jogo. O vestiário entendeu o recado.',chips:[['Fora do próximo jogo','bad'],['Elenco +2 de moral','good']]};}},
+   {label:'Deixar pra lá',sub:'Ele agradece. A torcida e a diretoria, nem tanto.',run(){p.morale=clamp((p.morale||60)+4,0,100);p.fat=(p.fat||0)+1.5;o.mood=clamp(o.mood-3,0,100);return{t:'Ninguém falou mais nisso, mas ele chegou cansado ao treino.',chips:[['Torcida -3','bad'],['Cansado para o próximo jogo','warn']]};}}]})},
+ filho:{q:c=>squad(c.id).filter(p=>p.age>=22&&!p.yb),f:(p,c)=>({title:'Vai nascer!',text:p.name+' avisou que a esposa entrou em trabalho de parto. O filho deve nascer no dia do próximo jogo.',choices:[
+   {label:'Liberar: família em primeiro lugar',sub:'Ele perde o próximo jogo e volta mais motivado.',run(){away(p,'nascimento do filho');p.morale=clamp((p.morale||60)+15,0,100);teamMor(c,1);return{t:'Nasceu! '+p.name+' mandou foto do bebê no grupo do elenco.',chips:[['Fora do próximo jogo','warn'],['Moral dele +15','good']]};}},
+   {label:'Pedir para ele jogar e viajar depois',sub:'Ele joga, mas com a cabeça longe.',run(){p.morale=clamp((p.morale||60)-15,0,100);p.fat=(p.fat||0)+1;return{t:p.name+' ficou, mas não escondeu a tristeza.',chips:[['Moral dele -15','bad']]};}}]})},
+ coletiva:{q:c=>[null],f:(p,c,o)=>{const pos=leaguePos(c.id)||0;return{title:'Coletiva de imprensa',text:'Os jornalistas querem saber: '+(pos&&pos<=4?'o '+c.n+' é candidato ao título?':pos>=15?'o time corre risco de cair?':'qual é a meta do '+c.n+' na temporada?'),choices:[
+   {label:'"Vamos brigar por tudo"',sub:'A torcida vibra. Se não vier resultado, a cobrança aumenta.',run(){o.mood=clamp(o.mood+4,0,100);if(o.mg)o.mg.bc=clamp(o.mg.bc-1,0,100);return{t:'A frase virou manchete: "'+c.n+' quer tudo".',chips:[['Torcida +4','good'],['Pressão da diretoria','warn']]};}},
+   {label:'"Um jogo de cada vez"',sub:'Resposta segura. Nada muda.',run(){return{t:'Coletiva tranquila, sem polêmica.',chips:[]};}},
+   {label:'Elogiar o elenco',sub:'Os jogadores gostam.',run(){teamMor(c,3);return{t:'O vestiário gostou de ouvir.',chips:[['Elenco +3 de moral','good']]};}}]};}},
+ minutos:{q:c=>{const xi=new Set(xiOf(c.id));return squad(c.id).filter(p=>!xi.has(p)&&!p.yb&&p.ovr>=teamStr(c.id)-3&&p.age>=21);},f:(p,c)=>({title:'Quer jogar mais',text:p.name+' bateu na sua sala: "Professor, estou treinando bem e não tenho oportunidade. Preciso jogar."',choices:[
+   {label:'Prometer chances',sub:'Ele fica animado, mas espera ser titular logo.',run(){p.morale=clamp((p.morale||60)+10,0,100);return{t:p.name+' saiu confiante da conversa.',chips:[['Moral dele +10','good']]};}},
+   {label:'"Mostre no treino"',sub:'Resposta dura. Ele pode se esforçar mais ou desanimar.',run(){if(Math.random()<.5){p.morale=clamp((p.morale||60)+3,0,100);p.ovr=Math.min(p.pot,p.ovr+1);return{t:p.name+' respondeu com raça nos treinos.',chips:[['Nível +1','good']]};}p.morale=clamp((p.morale||60)-8,0,100);return{t:p.name+' saiu cabisbaixo.',chips:[['Moral dele -8','bad']]};}},
+   {label:'Colocar à venda',sub:'Se ele não está feliz, melhor negociar.',run(){const o=G.own;o.sale=o.sale||{};o.sale[p.id]={price:nice(value(p)*1.1),d:G.d};return{t:p.name+' foi colocado na lista de vendas.',chips:[['À venda','warn']]};}}]})},
+ gripe:{q:c=>[null],f:(p,c,o,e)=>{const E=e||{};if(!E.ids)E.ids=shuffle(squad(c.id).filter(x=>!x.yb&&!x.injury)).slice(0,3).map(x=>x.id);const L=E.ids.map(id=>G.P[id]).filter(Boolean);if(!L.length)return null;return{title:'Surto de gripe no CT',text:'O departamento médico avisa: '+L.map(x=>x.name).join(', ')+' estão gripados.',choices:[
+   {label:'Treino leve para todos',sub:'Ninguém piora, mas o time perde ritmo.',run(){squad(c.id).forEach(x=>x.fat=Math.max(0,(x.fat||0)-.5));L.forEach(x=>x.fat=(x.fat||0)+1);return{t:'Semana mais leve. Os gripados se recuperam aos poucos.',chips:[['Gripados um pouco cansados','warn']]};}},
+   {label:'Isolar os gripados',sub:'Eles ficam mais cansados, o resto treina normal.',run(){L.forEach(x=>x.fat=(x.fat||0)+2);return{t:'Os três treinaram separados.',chips:[['3 jogadores cansados','bad']]};}}]};}},
+ viral:{q:c=>squad(c.id).filter(p=>!p.yb),f:(p,c,o)=>({title:'Viralizou!',text:'Um vídeo de '+p.name+' fazendo embaixadinha com uma laranja no treino passou de 5 milhões de visualizações.',choices:[
+   {label:'Postar no perfil do clube',sub:'Torcida feliz, jogador famoso.',run(){p.fame=clamp((p.fame||0)+4,0,100);o.mood=clamp(o.mood+2,0,100);return{t:'O clube surfou na onda. Novos seguidores no perfil oficial.',chips:[['Torcida +2','good'],['Fama dele +4','good']]};}},
+   {label:'Pedir foco no jogo',sub:'Sem holofote.',run(){return{t:p.name+' riu e voltou ao treino.',chips:[]};}}]})},
+ aniver:{q:c=>squad(c.id).filter(p=>!p.yb&&p.age>=25),f:(p,c)=>({title:'Aniversário no vestiário',text:'Hoje é aniversário de '+p.name+'. O elenco preparou um bolo depois do treino.',choices:[
+   {label:'Participar e liberar o resto do dia',sub:'Clima bom no grupo.',run(){teamMor(c,2);return{t:'Parabéns cantado, bolo na cara e risada geral.',chips:[['Elenco +2 de moral','good']]};}},
+   {label:'Parabéns rápido e volta ao treino',sub:'Foco total.',run(){return{t:'Treino seguiu normal.',chips:[]};}}]})},
+ briga:{q:c=>squad(c.id).filter(p=>!p.yb&&!p.injury),f:(p,c,o,e)=>{const E=e||{};if(E.q==null){const q0=pick(squad(c.id).filter(x=>x!==p&&!x.yb&&x.pos===p.pos))||pick(squad(c.id).filter(x=>x!==p&&!x.yb));E.q=q0?q0.id:-1;}const q=G.P[E.q];if(!q)return null;return{title:'Bate-boca no treino',text:p.name+' e '+q.name+' discutiram feio num lance do coletivo e precisaram ser separados.',choices:[
+   {label:'Chamar os dois para conversar',sub:'Clima resolvido, sem punição.',run(){p.morale=clamp((p.morale||60)+2,0,100);q.morale=clamp((q.morale||60)+2,0,100);return{t:'Aperto de mão e assunto encerrado.',chips:[['Clima resolvido','good']]};}},
+   {label:'Multar os dois',sub:'Disciplina acima de tudo.',run(){p.morale=clamp((p.morale||60)-5,0,100);q.morale=clamp((q.morale||60)-5,0,100);teamMor(c,1);return{t:'Os dois pagaram a multa. O grupo entendeu.',chips:[['Moral dos dois -5','bad']]};}}]};}}};
+function histWeek(){if(!G.mgr||!G.own)return;const o=G.own,c=ownC();if(!c||G.d<(o.histCool||0)||G.events.length||Math.random()>.16)return;
+  const keys=shuffle(Object.keys(HIST));for(const k of keys){const L=HIST[k].q(c).filter(x=>x===null||(x&&!x.injury&&!((x.suspTil||0)>G.d)));if(!L.length)continue;const p=pick(L);
+    const ev={type:'hist',k,pid:p?p.id:undefined};if(HIST[k].f(p,c,o,ev)==null)continue;G.events.push(ev);o.histCool=G.d+21;return;}}
 function mgrWeek(){const o=G.own;if(!o||!o.mg)return;const c=ownC(),m=o.mg,gs=(G.wlog||[]).filter(x=>x.own),top=(expRank(c)||10)<=3;m.prev=m.bc;
   gs.forEach(g=>{m.bc+=g.gf>g.ga?2.5:g.gf<g.ga?(top?-4.5:-3.2):(top?-1:.3);mgrXP(c.coach,g.gf>g.ga?4:g.gf===g.ga?2:1);});
   const pos=leaguePos(c.id),gl=o.goal,L=curLeague(c.lg),pl=L&&L.tab[c.id]?L.tab[c.id][0]:0;
@@ -6405,7 +6441,7 @@ function isSus(p){if((p.suspTil||0)>G.d)return true;const a=p.sus;if(!a||!a.leng
 /* competição do próximo jogo do seu clube; o cache só vale enquanto aquele jogo ainda não foi disputado (senão a suspensão de uma competição vazava para a outra) */
 let NCC=null;
 function ownNextComp(){const z=NCC;if(z&&z.g===G&&z.d===G.d&&z.k===G.own.cid&&(!z.m||!(z.m[2]>=0)))return z.id;let id=null,mm=null;try{const f=fixturesOf(G.own.cid,G.d,G.d+60).find(f=>f.m&&!(f.m[2]>=0));id=f?f.c.id:null;mm=f?f.m:null;}catch(e){}NCC={d:G.d,k:G.own.cid,id,m:mm,g:G};return id;}
-function susTxt(p){if((p.suspTil||0)>G.d)return'Suspenso';const a=(p.sus||[]).filter(x=>x.n>0);if(!a.length)return'';return'Suspenso: '+a.map(x=>{const c=G.comps[x.c];return x.n+' jogo'+(x.n>1?'s':'')+(c?' ('+(c.sh||c.name)+')':'');}).join(', ');}
+function susTxt(p){if((p.suspTil||0)>G.d)return p.awayW?'Fora: '+p.awayW:'Suspenso';const a=(p.sus||[]).filter(x=>x.n>0);if(!a.length)return'';return'Suspenso: '+a.map(x=>{const c=G.comps[x.c];return x.n+' jogo'+(x.n>1?'s':'')+(c?' ('+(c.sh||c.name)+')':'');}).join(', ');}
 /* depois de cada jogo: quem estava suspenso naquela competição cumpre um jogo */
 function susServe(comp,cid,day){squad(cid).forEach(p=>{const a=p.sus;if(!a)return;const x=a.find(y=>y.c===comp.id);if(x&&x.n>0&&x.d<day){x.n--;}p.sus=a.filter(y=>y.n>0);if(!p.sus.length)delete p.sus;});}
 function cardsFor(p,s,sub,LV,comp,day){if(!sub)s[8]=(s[8]||0)+1;const m=sub?.35:1,y=LV?!!LV.yc[p.id]:Math.random()<YC[p.pos]*m,r=LV?!!LV.rc[p.id]:Math.random()<.007*m||(y&&Math.random()<.04);const cid=comp?comp.id:null,cn=comp?(comp.sh||comp.name):'';
