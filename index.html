@@ -686,6 +686,7 @@ html,body{touch-action:manipulation}
 .le-aws{display:grid;gap:6px}.le-aw{flex:none;display:flex;align-items:center;gap:10px;padding:6px 10px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.le-aw b{display:block}.le-ic{font-size:18px;width:24px;text-align:center}.le>*{flex-shrink:0}.le-aw .val{white-space:nowrap}
 .le-h{margin:12px 0 4px}.le-tb table.lgt td,.le-tb table.lgt th{padding:3px 6px;font-size:13px}.le-tb .lnk,.le-tb .lg-cl{font-size:13px}.le-tb{flex:none;max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
 .nx-stg{display:flex;flex-direction:column;align-items:center;gap:2px;margin:8px 0 2px;text-align:center}.nx-stg b{font-size:15px}.nx-stg span{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--gold);color:#2b2200;font-weight:800;font-size:14px;letter-spacing:.02em}
+.sw-b{margin:8px 0}.sw-p{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.sw-p small{display:block;font-size:12px;color:var(--ink2)}.sw-l{max-height:260px;overflow-y:auto;margin-top:6px;padding:0}.sw-r{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.sw-r:first-child{border-top:0}.sw-r small{display:block;font-size:12px;color:var(--ink2)}.sw-v{text-align:right;white-space:nowrap}.sw-v small{display:block;font-size:11.5px}
 .tc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.tc-h h3{margin:0}.tc-o{margin:0}.tc-r{display:grid;grid-template-columns:74px 1fr;gap:6px;align-items:center}.tc-l{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.tc-c{gap:4px}.tc-c button{padding:4px 8px;font-size:11.5px}.tc-d{margin:2px 0 0;font-size:11.5px}.lv-popb .tac-n{font-size:12px;gap:2px;margin:0}
 .tac-rd{margin:2px 0 4px;padding:7px 9px;border-radius:9px;background:var(--surface2);font-size:12.5px}
 .wc-c p{margin:4px 0}
@@ -7263,31 +7264,46 @@ function hireForClub(p){const c=ownC(),cur=club(p);if(!c||!cur||cur.id===c.id||p
 /* ===== negociação com o clube vendedor =====
    O clube pede um valor e tem um mínimo escondido. Quanto mais importante o jogador e mais longo o contrato, menos ele cede.
    Proposta baixa demais irrita; com a paciência no fim, o clube encerra a conversa. Fechado o valor, vem a mesa com o jogador. */
+/* troca: o clube vendedor avalia o seu jogador pelo encaixe no elenco dele (posição carente, titular, promessa, idade) */
+function swOk(x,c){return x&&x.club===c.id&&!x.lent&&!x.loan&&!x.yb&&!(x.injury>2)&&!(x.movedW&&G.d-x.movedW<180)&&!(x.pre);}
+function swVal(x,cur){const sq=squad(cur.id),same=sq.filter(y=>y.pos===x.pos).length,need=(TEMPLATE[x.pos]||3)-same,st=starterOvr(cur.id,x.pos),why=[];let f=1;
+  if(need>0){f+=.25;why.push(['precisa de '+(POSPL[x.pos]||x.pos),'good']);}else if(need<=-2){f-=.25;why.push(['já tem '+(POSPL[x.pos]||x.pos)+' de sobra','bad']);}
+  if(x.ovr>=st-1){f+=.15;why.push(['seria titular','good']);}else if(x.ovr<teamStr(cur.id)-8){f-=.4;why.push(['nível abaixo do elenco','bad']);}
+  if(x.age<=23&&x.pot>=x.ovr+5){f+=.2;why.push(['jovem promissor','good']);}else if(x.age>=31){f-=.25;why.push(['idade ('+x.age+')','bad']);}
+  if(sq.length>=32){f-=.3;why.push(['elenco cheio','bad']);}
+  f=clamp(f,.3,1.4);return{v:nice(value(x)*f),f,why};}
 function cnegNew(p,c,cur,ask){const mo=(p.ce||0)-curMonth(),star=p.ovr>=starterOvr(cur.id,p.pos);
   let f=(star?.93:.8)*(mo<=6?.72:mo<=12?.86:1)*(.95+srand(p.id,cur.id+7)*.08);const min=Math.min(ask,nice(ask*f));
   return{type:'cneg',pid:p.id,cid:cur.id,ask,ask0:ask,min,off:Math.min(nice(ask*.8),c.bud),pat:4,log:['O '+cur.n+' pede '+fmt(ask)+' por '+p.name+'. Faça sua proposta.']};}
-function cnegSend(){const m=ui.modal,p=G.P[m.pid],c=ownC(),cur=G.clubs[m.cid];if(!m||!p||!c||!cur)return;const O=m.off;
-  if(O>c.bud){toast('O caixa do clube não cobre '+fmt(O)+'. Faça um aporte.');return;}
+function cnegSend(){const m=ui.modal,p=G.P[m.pid],c=ownC(),cur=G.clubs[m.cid];if(!m||!p||!c||!cur)return;const sw=m.sw!=null?G.P[m.sw]:null;if(sw&&!swOk(sw,c)){m.sw=null;toast('Esse jogador não pode entrar na troca agora.');render();return;}const SV=sw?swVal(sw,cur).v:0,O0=m.off,O=O0+SV;
+  if(O0>c.bud){toast('O caixa do clube não cobre '+fmt(O0)+'. Faça um aporte.');return;}
   if(p.club!==cur.id){ui.modal=null;toast(p.name+' não está mais no '+cur.n+'.');render();return;}
-  m.log.push('Ofereci '+fmt(O)+'.');
-  const deal=()=>{const a=ctrAsk(p,c,false);ui.modal={type:'ctr',pid:p.id,fee:O,kind:'buy',ask:a,off:{w:nice(a.w*.9),l:nice(a.l*.8),y:a.y},pat:3,log:['O '+cur.n+' aceitou '+fmt(O)+'. Agora é acertar o contrato com '+p.name+'.']};
-    news('O '+cur.n+' aceitou vender '+p.name+' ao '+c.n+' por '+fmt(O)+'. Falta o acerto com o jogador.','clube');
-    pop({k:'good',ic:'deal',wait:900,wt:'Resposta do '+cur.n+'…',ti:'Clube aceitou',tx:'Valor fechado em '+fmt(O)+'. Agora negocie salário, luvas e duração com '+p.name+'.',ch:[[fmt(O)+' pelo jogador','warn']]});save();render();};
+  const dsc=sw?(O0?fmt(O0)+' + '+sw.name:sw.name+' (troca)'):fmt(O0);m.log.push('Ofereci '+dsc+'.');
+  const deal=()=>{const a=ctrAsk(p,c,false);ui.modal={type:'ctr',pid:p.id,fee:O0,sw:sw?sw.id:null,kind:'buy',ask:a,off:{w:nice(a.w*.9),l:nice(a.l*.8),y:a.y},pat:3,log:['O '+cur.n+' aceitou '+dsc+'. Agora é acertar o contrato com '+p.name+'.']};
+    news('O '+cur.n+' aceitou '+dsc+' por '+p.name+'. Falta o acerto com o jogador.','clube');
+    pop({k:'good',ic:'deal',wait:900,wt:'Resposta do '+cur.n+'…',ti:'Clube aceitou',tx:'Negócio fechado: '+dsc+'. Agora negocie salário, luvas e duração com '+p.name+'.',ch:[[dsc+' pelo jogador','warn']]});save();render();};
   if(O>=m.ask){deal();return;}
   if(O>=m.min&&Math.random()<.45+.55*(O-m.min)/Math.max(1,m.ask-m.min)){deal();return;}
   const low=O<m.min*.8;m.pat-=low?2:1;
   if(m.pat<=0){p.clubCool=G.d+21;ui.modal=null;news('O '+cur.n+' encerrou a negociação de '+p.name+' com o '+c.n+'.','clube');
     pop({k:'bad',ic:'no',wait:900,wt:'Resposta do '+cur.n+'…',ti:'Negociação encerrada',tx:'O '+cur.n+' cansou das propostas e não vende '+p.name+' agora. Tente de novo em 3 semanas.'});save();render();return;}
-  if(low){m.log.push('“Isso nem é proposta. Pedimos '+fmt(m.ask)+'.”');}
-  else{const na=Math.max(m.min,nice(m.ask-(m.ask-O)*.4));m.ask=Math.min(m.ask,na);m.log.push('“Não aceitamos '+fmt(O)+'. Por '+fmt(m.ask)+' a gente fecha.”');}
+  if(low){m.log.push(sw&&SV<value(sw)*.7?'“'+sw.name+' não encaixa aqui. Pedimos '+fmt(m.ask)+'.”':'“Isso nem é proposta. Pedimos '+fmt(m.ask)+'.”');}
+  else{const na=Math.max(m.min,nice(m.ask-(m.ask-O)*.4));m.ask=Math.min(m.ask,na);m.log.push(sw?'“Com '+sw.name+' na conta, ainda falta. Fechamos por '+fmt(Math.max(0,m.ask-SV))+' + '+sw.name+'.”':'“Não aceitamos '+fmt(O)+'. Por '+fmt(m.ask)+' a gente fecha.”');}
   save();render();}
+/* bloco da troca na negociação de compra */
+function cnSwH(m,c,cur){const sw=m.sw!=null?G.P[m.sw]:null,op=!!(ui.fold&&ui.fold.cnsw);
+  if(sw){const x=swVal(sw,cur),tot=m.off+x.v;return'<div class="sw-b"><span class="lbl">Jogador na troca</span><div class="sw-p">'+avatar(sw,34)+'<div class="grow"><b>'+esc(sw.name)+'</b><small>'+posL(sw)+' · '+sw.age+' anos · nível '+sw.ovr+' · vale '+fmt(value(sw))+'</small><small>Para o '+esc(cur.n)+': <b>'+fmt(x.v)+'</b>'+(x.why.length?' · '+x.why.map(w=>'<span class="'+(w[1]==='good'?'okk':'nok')+'">'+w[0]+'</span>').join(', '):'')+'</small></div><button class="btn sm" data-a="cnswx">Tirar</button></div>'+
+    '<p class="small">Total da proposta: <b>'+fmt(m.off)+' + '+esc(shortN(sw.name))+' ≈ '+fmt(tot)+'</b> ('+Math.round(tot/m.ask*100)+'% do pedido)'+(tot>m.ask*1.15?'<br><span class="warnk">Você está dando mais do que eles pedem. Pense num jogador de menor valor ou peça dinheiro de volta numa venda separada.</span>':'')+'</p></div>';}
+  const L=squad(c.id).filter(x=>swOk(x,c)).map(x=>[x,swVal(x,cur)]).sort((a,b)=>b[1].v-a[1].v);
+  return'<div class="sw-b"><button class="btn sm" data-a="fold" data-p="cnsw">'+(op?'Fechar lista':'+ Incluir um jogador seu (troca)')+'</button>'+(op?'<p class="small muted">O '+esc(cur.n)+' avalia o seu jogador pelo encaixe: posição de que precisa, se ele seria titular, se é jovem promissor e a idade.</p><div class="card list sw-l">'+
+    L.map(([x,v])=>'<button class="sw-r" data-a="cnsw" data-p="'+x.id+'">'+avatar(x,28)+'<span class="grow"><b>'+esc(x.name)+'</b><small>'+posL(x)+' · '+x.age+' a · nível '+x.ovr+'</small></span><span class="sw-v"><b>'+fmt(v.v)+'</b><small class="'+(v.f>=1.05?'okk':v.f<.8?'nok':'muted')+'">'+(v.f>=1.05?'interessa':v.f<.8?'pouco interesse':'interesse normal')+'</small></span></button>').join('')+'</div>':'')+'</div>';}
 function mCneg(){const m=ui.modal,p=G.P[m.pid],c=ownC(),cur=G.clubs[m.cid];if(!p||!c||!cur){ui.modal=null;return'';}const v=value(p),mo=(p.ce||0)-curMonth();
   return'<div class="sheet"><span class="eyebrow">Transferência · 1ª etapa: negociar com o clube</span><div class="neg-h">'+crest(cur,40)+'<h2>'+esc(cur.n)+'</h2></div>'+
    '<div class="cn-p">'+avatar(p,40)+'<div class="grow"><b>'+esc(p.name)+'</b><small>'+p.pos+' · '+p.age+' anos · nível '+p.ovr+' · contrato até '+fmonth(p.ce)+(mo<=12?' (acaba logo: o clube cede mais)':'')+'</small></div></div>'+
    '<div class="kpis"><div class="kpi"><span>Valor de mercado</span><b>'+fmt(v)+'</b></div><div class="kpi"><span>O clube pede</span><b>'+fmt(m.ask)+'</b>'+(m.ask<m.ask0?'<small>começou em '+fmt(m.ask0)+'</small>':'')+'</div></div>'+
    '<p class="small muted">Paciência do clube: <span class="pat">'+'●'.repeat(Math.max(0,m.pat))+'</span> · proposta muito baixa gasta duas.</p>'+
    '<div class="log">'+m.log.map((l,i)=>'<p class="'+(l.indexOf('Ofereci')===0?'me':'')+'">'+esc(l)+'</p>').join('')+'</div>'+
-   '<div class="ctr-r"><span class="lbl">Sua proposta</span><div class="ctr-c"><button class="btn sm" data-a="cnstep" data-v="-1" aria-label="Diminuir">−</button><b>'+fmt(m.off)+'</b><button class="btn sm" data-a="cnstep" data-v="1" aria-label="Aumentar">+</button></div><small class="muted">'+Math.round(m.off/m.ask*100)+'% do pedido · caixa do clube: '+fmt(c.bud)+'</small></div>'+
+   '<div class="ctr-r"><span class="lbl">'+(m.sw!=null?'Dinheiro':'Sua proposta')+'</span><div class="ctr-c"><button class="btn sm" data-a="cnstep" data-v="-1" aria-label="Diminuir">−</button><b>'+fmt(m.off)+'</b><button class="btn sm" data-a="cnstep" data-v="1" aria-label="Aumentar">+</button></div><small class="muted">'+(m.sw!=null?'':Math.round(m.off/m.ask*100)+'% do pedido · ')+'caixa do clube: '+fmt(c.bud)+'</small></div>'+cnSwH(m,c,cur)+
    '<div class="acts"><button class="btn sm" data-a="cnask">Oferecer o pedido</button></div>'+
    '<p class="small muted">Fechado o valor com o clube, vem a 2ª etapa: salário, luvas e duração com o jogador.</p>'+
    '<div class="acts"><button class="btn pri" data-a="cnsend"'+(m.off>c.bud?' disabled':'')+'>Enviar proposta</button><button class="btn" data-a="cnquit">Desistir</button></div></div>';}
@@ -7329,10 +7345,12 @@ function ctrSend(){const m=ui.modal,p=G.P[m.pid],c=ownC(),o=m.off,a=m.ask;if(c.b
     if(m.pat<=0){p.clubCool=G.d+42;ui.modal=null;news(p.name+' não aceitou o pré-contrato do '+c.n+'.','clube');pop({k:'bad',ic:'no',ti:'Sem acordo',tx:p.name+' recusou o pré-contrato. Nada foi pago.'});save();render();return;}
     m.log.push(ctrReply(e,o,a));render();return;}
   const e=ctrEval(o,a,prest(c)>=prest(club(p)||c)?.03:0);
-  if(e.ok){const src=club(p);c.bud-=m.fee+o.l;if(src&&m.fee){src.bud+=Math.round(m.fee*.9);soPay&&soPay(p,m.fee,c);}setClub(p,c.id);p.movedW=G.d;p.wage=o.w;p.ce=contractEnd(c,o.y);p.freeSince=null;
+  if(e.ok){const src=club(p),sw=m.sw!=null?G.P[m.sw]:null;c.bud-=m.fee+o.l;if(src&&m.fee){src.bud+=Math.round(m.fee*.9);soPay&&soPay(p,m.fee,c);}
+    if(sw&&src&&sw.club===c.id){setClub(sw,src.id);sw.movedW=G.d;sw.wage=nice(Math.max(sw.wage||0,wageRef(sw.ovr,src.lg)));G.moves.unshift({d:G.d,pid:sw.id,n:sw.name,pos:sw.pos,age:sw.age,ovr:sw.ovr,from:c.id,to:src.id,fee:0,k:'troca'});news(sw.name+' foi para o '+src.n+' na troca por '+p.name+'.','clube');}
+    setClub(p,c.id);p.movedW=G.d;p.wage=o.w;p.ce=contractEnd(c,o.y);p.freeSince=null;
     G.own.mood=clamp(G.own.mood+clamp(1+p.fame/12,1,10),0,100);G.moves.unshift({d:G.d,pid:p.id,n:p.name,pos:p.pos,age:p.age,ovr:p.ovr,from:src?src.id:-1,to:c.id,fee:m.fee,k:m.fee?'':'livre'});
-    news('O '+c.n+' contratou '+p.name+(src?' junto ao '+src.n+' por '+fmt(m.fee):', que estava sem clube')+'. Contrato de '+o.y+' ano(s).','clube');ui.modal=null;
-    pop({k:'good',ic:'club',ti:'Reforço contratado!',tx:p.name+' assinou com o '+c.n+'.',ch:[['Salário '+fmt(o.w)+'/sem','warn'],['-'+fmt(m.fee+o.l)+' do clube','bad']]});save();render();return;}
+    news('O '+c.n+' contratou '+p.name+(src?' junto ao '+src.n+(sw?' em troca de '+sw.name+(m.fee?' mais '+fmt(m.fee):''):' por '+fmt(m.fee)):', que estava sem clube')+'. Contrato de '+o.y+' ano(s).','clube');ui.modal=null;
+    pop({k:'good',ic:'club',ti:'Reforço contratado!',tx:p.name+' assinou com o '+c.n+'.'+(sw?' '+sw.name+' foi para o '+(src?src.n:'outro clube')+' na troca.':''),ch:[['Salário '+fmt(o.w)+'/sem','warn'],['-'+fmt(m.fee+o.l)+' do clube','bad']].concat(sw?[[sw.name+' saiu na troca','warn']]:[])});save();render();return;}
   m.pat--;m.log.push('Ofereci '+fmt(o.w)+'/sem, luvas de '+fmt(o.l)+' e '+o.y+' ano(s).');
   if(m.pat<=0){p.clubCool=G.d+42;ui.modal=null;news(p.name+' não aceitou o contrato do '+c.n+'.','clube');pop({k:'bad',ic:'no',ti:'Sem acordo',tx:p.name+' recusou o contrato. Nada foi pago.'});save();render();return;}
   m.log.push(ctrReply(e,o,a));render();}
@@ -7474,8 +7492,10 @@ function cAct(k){const o=G.own,c=ownC();if(!o)return;o.cact=o.cact||{};if((o.cac
   else{const sq=squad(c.id),ok=Math.random()<.55;sq.forEach(p=>p.morale=clamp((p.morale||60)+(ok?4:-5),0,100));c.tb=ok?{v:.9,until:G.d+21}:{v:-.6,until:G.d+21};t=ok?'O elenco respondeu à cobrança do presidente.':'Os líderes do elenco não gostaram do tom da cobrança.';ch=ok?[['Elenco mais focado por 3 sem','good']]:[['Elenco irritado por 3 sem','bad']];}
   news(t,'clube');pop({k:ch[0][1]==='good'?'good':'bad',ic:'coach',wait:1100,wt:'Reunião no CT…',ti:k==='cobra'?'Cobrança ao técnico':k==='elogia'?'Apoio ao técnico':'Cobrança ao elenco',tx:t,ch});save();render();}
 const CLUB2A={ctrstep(d){const m=ui.modal;if(!m||m.type!=='ctr')return;const o=m.off,a=m.ask,v=+d.v;if(d.k==='w')o.w=clamp(nice(o.w*(1+.05*v)),nice(a.w*.5),nice(a.w*1.6));else if(d.k==='l')o.l=clamp(nice(o.l+a.l*.1*v),0,nice(a.l*2.5));else o.y=clamp(o.y+v,1,5);render();},
-  cnstep(d){const m=ui.modal;if(!m||m.type!=='cneg')return;const st=nice(m.ask0*.05);m.off=clamp(nice(m.off+st*(+d.v)),nice(m.ask0*.3),nice(m.ask0*1.3));render();},
-  cnask(){const m=ui.modal;if(!m||m.type!=='cneg')return;m.off=m.ask;render();},
+  cnstep(d){const m=ui.modal;if(!m||m.type!=='cneg')return;const st=nice(m.ask0*.05);m.off=clamp(nice(m.off+st*(+d.v)),m.sw!=null?0:nice(m.ask0*.3),nice(m.ask0*1.3));render();},
+  cnask(){const m=ui.modal;if(!m||m.type!=='cneg')return;const sw=m.sw!=null?G.P[m.sw]:null;m.off=Math.max(0,m.ask-(sw?swVal(sw,G.clubs[m.cid]).v:0));render();},
+  cnsw(d){const m=ui.modal;if(!m||m.type!=='cneg')return;m.sw=+d.p;(ui.fold||(ui.fold={})).cnsw=false;const x=swVal(G.P[m.sw],G.clubs[m.cid]);m.off=Math.max(0,nice(Math.min(m.off,m.ask-x.v)));render();},
+  cnswx(){const m=ui.modal;if(!m||m.type!=='cneg')return;m.sw=null;render();},
   cnsend(){cnegSend();},
   cnquit(){const m=ui.modal;if(m&&m.type==='cneg'){const p=G.P[m.pid];if(p)news('O '+ownC().n+' desistiu de negociar '+p.name+'.','clube');}ui.modal=null;render();},
   relc(d){ui.relC=d.v;render();},rels(d){ui.relS=d.v;render();},
