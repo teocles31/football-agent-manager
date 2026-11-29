@@ -3024,8 +3024,7 @@ function monthly(){const mi=curMonth();gloryUpd();try{ntMonthly();}catch(e){}
       else if(p.yb){const ts=teamStr(c.id);
         if(p.age>=19&&p.ovr>=ts-13&&squad(c.id).length<32){basePromote(p,'e assinou o primeiro contrato profissional');p.ce=alignCE(mi+ri(24,48),regOf(c));p.wage=nice(wageRef(p.ovr,c.lg)*.7);}
         else if(p.age<=21&&(p.pot>=ts-4||p.ovr>=ts-16)||p.age<=19){p.ce=alignCE(mi+ri(12,36),regOf(c));p.wage=nice(wageRef(p.ovr,c.lg)*.35);}
-        else if(p.real||p.pot>=78){setClub(p,null);p.wage=0;p.freeSince=mi;}
-        else delP(p);}
+        else{if(G.mgr&&isMine(c))ownNote('fim',p.name+' (base) não teve o contrato renovado e deixou o clube.');if(p.real||p.pot>=78){setClub(p,null);p.wage=0;p.freeSince=mi;}else delP(p);}}
       else{const rank=squad(c.id).filter(x=>x.pos===p.pos&&x.ovr>p.ovr).length;
         if(p.age<34&&rank<TEMPLATE[p.pos]&&Math.random()<(rank<FORM[p.pos]?.97:.9)){ /* titular quase sempre renova */p.ce=alignCE(mi+ri(12,36),regOf(c));p.wage=nice(wageRef(p.ovr,c.lg)*rnd(.9,1.2));}
         /* ídolo ou identificado com o clube renova por mais 1 ou 2 anos */
@@ -3034,14 +3033,23 @@ function monthly(){const mi=curMonth();gloryUpd();try{ntMonthly();}catch(e){}
         else if(p.age<=30&&p.ovr>=teamStr(c.id)-3&&Math.random()<.85){p.ce=alignCE(mi+ri(18,42),regOf(c));p.wage=nice(wageRef(p.ovr,c.lg)*rnd(.9,1.15));}
         /* veterano ainda titular e de nível alto renova por 1 ou 2 anos (como Alisson, Modric, Thiago Silva) em vez de sair de graça */
         else if(p.age<=36&&p.ovr>=78&&rank<FORM[p.pos]&&Math.random()<.85){p.ce=alignCE(mi+ri(10,22),regOf(c));p.wage=nice(wageRef(p.ovr,c.lg)*rnd(.8,1));}
-        else{if(p.ovr>=80)news(p.name+' deixou o '+c.n+' ao fim do contrato e está livre.','transf');setClub(p,null);p.wage=0;p.freeSince=mi;}}}
+        else{if(G.mgr&&isMine(c))ownNote('fim',p.name+' não renovou: o contrato acabou e ele deixou o elenco.');else if(p.ovr>=80)news(p.name+' deixou o '+c.n+' ao fim do contrato e está livre.','transf');setClub(p,null);p.wage=0;p.freeSince=mi;}}}
     if(p.ag===0&&p.club!=null&&p.ce-mi===5&&!p.warned){p.warned=1;news('O contrato de '+p.name+' com o '+homeClub(p).n+' acaba em 6 meses. Renove ou procure outro clube.','contrato');}
     if(p.club==null&&p.ag!==0&&!G.prospects.includes(p.id)&&p.freeSince!=null&&(mi-p.freeSince>6&&p.age>=32||mi-p.freeSince>10&&(p.age>=29||p.ovr<76)||mi-p.freeSince>18))delP(p);
   });
+  ownFlush();
   G.clients.slice().forEach(id=>{const p=G.P[id];if(p&&mi>=p.repEnd){if(p.trust>=55){p.repEnd=mi+36;news(p.name+' renovou o contrato de representação com você por mais 3 anos.','agencia');}
     else{const r=rivalNear();news(p.name+' não renovou com sua agência e assinou com a '+G.ags[r].n+'.','agencia');dropClient(p,r);addRep(-2);}}});}
 const rivalNear=()=>clamp(Math.round(rnd(1,G.ags.length-1)),1,G.ags.length-1);
+/* avisos do seu elenco: quem voltou de empréstimo, quem foi devolvido, quem se aposentou, quem saiu no fim do contrato */
+const isMine=c=>!!(c&&G.own&&c.id===G.own.cid);
+function ownNote(k,txt){(G.ownQ=G.ownQ||[]).push([k,txt]);news(txt,'clube');}
+const OWNQ_T={vol:['Voltou de empréstimo','deal'],dev:['Fim de empréstimo','deal'],apo:['Aposentadoria','flag'],fim:['Fim de contrato','no']};
+function ownFlush(){const Q=G.ownQ;if(!Q||!Q.length)return;G.ownQ=[];const ks=[...new Set(Q.map(x=>x[0]))],one=ks.length===1?OWNQ_T[ks[0]]:['Mudanças no elenco','club'];
+  pop({k:'info',ic:one[1],ti:one[0],tx:Q.map(x=>(Q.length>1?'• ':'')+x[1]).join('\n')});}
 function endLoan(p){const L=p.loan,dest=club(p),par=G.clubs[L.from];p.loan=null;setClub(p,par.id);if(p.lmw!=null){p.movedW=p.lmw||null;p.lmw=null;}
+  if(G.mgr&&isMine(par))ownNote('vol',p.name+' voltou do empréstimo ao '+(dest?dest.n:'outro clube')+' e está de novo no seu elenco.');
+  else if(G.mgr&&isMine(dest))ownNote('dev',p.name+' terminou o empréstimo e voltou ao '+par.n+'.');
   if(p.ag===0){const t=seasonTot(p),fee=Math.min(L.fee,value(p)*1.2);
     if(L.opt&&t.ap>=12&&t.avg>=6.8&&dest&&dest.bud>=fee){G.offers.push({id:G.nid++,pid:p.id,cid:dest.id,fee:nice(fee),exp:G.d+35,tries:0});news('O '+dest.n+' quer exercer a opção de compra de '+p.name+' por '+fmt(fee)+'. Veja em Mercado.','transf');}
     else news(p.name+' voltou do empréstimo para o '+par.n+'.','transf');}}
@@ -3167,7 +3175,7 @@ function retireRegen(region){const Y=ymd(G.d).y;allP().forEach(p=>{const c=club(
       /* cliente não some: ele conversa com você antes de parar (evento "Hora de parar?") */
       if(p.ag===0){if(!G.events.some(e=>e.type==='aposenta'&&e.pid===p.id))G.events.push({type:'aposenta',pid:p.id});return;}
       if(p.ovr>=82||(p.pk||0)>=86)news(p.name+' anunciou a aposentadoria aos '+p.age+' anos.','liga');
-      retireP(p);}});
+      retireP(p);}});ownFlush();
   intake(region,Y);
   for(const oo of (G.owns||[]))if(regOf(G.clubs[oo.cid])===region&&oo.base){const c=G.clubs[oo.cid];const nb=Math.min(Math.ceil(oo.base/2),Math.max(0,34-squad(c.id).length));for(let i=0;i<nb;i++){const y=genFor(c,pick(POS),'youth');y.pot=clamp(y.pot+oo.base*2,y.ovr+3,96);y.home=1;y.ag=-1;}
     if(nb)news('A base do '+c.n+' subiu '+nb+' garoto'+(nb>1?'s':'')+' para o elenco.'+(G.mgr?'':' Eles aceitam você como empresário com mais facilidade.'),'clube');}}
@@ -4089,7 +4097,7 @@ function popNext(){const el=$('#pop');clearTimeout(popNext.t);if(!popQ.length){p
   const o=popCur=popQ.shift();const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
   const show=()=>{const parts=o.k==='good'?'<i class="pp"></i>'.repeat(14):'';
     el.innerHTML='<div class="pop-card '+(o.k||'info')+'" role="alertdialog" aria-live="assertive"><button class="xclose sm" data-a="popok" aria-label="Fechar">✕</button><div class="pop-ic">'+popIcon(o.ic)+parts+'</div>'+
-      (o.ti?'<b class="pop-ti">'+esc(o.ti)+'</b>':'')+(o.tx?'<p>'+esc(o.tx)+'</p>':'')+
+      (o.ti?'<b class="pop-ti">'+esc(o.ti)+'</b>':'')+(o.tx?'<p style="white-space:pre-line">'+esc(o.tx)+'</p>':'')+
       (o.ch&&o.ch.length?'<div class="pop-ch">'+o.ch.map(c=>'<span class="'+(c[1]||'')+'">'+esc(c[0])+'</span>').join('')+'</div>':'')+
       '<button class="btn pri sm" data-a="popok">OK</button>'+(o.auto?'<i class="pop-bar"></i>':'')+'</div>';
     el.querySelectorAll('.pp').forEach((p,i)=>{const a=i/14*Math.PI*2,r=46+((i*37)%28);p.style.setProperty('--x',Math.cos(a)*r+'px');p.style.setProperty('--y',Math.sin(a)*r+'px');});
@@ -4253,7 +4261,7 @@ function worldDay(d,t){const md=t.m*100+t.dd;
 /* ---------- aposentadoria e novas gerações ---------- */
 function hofAdd(p){const c=club(p),pk=Math.max(p.pk||0,p.ovr);if(pk<82&&p.fame<65&&!(p.hon&&p.hon.length)&&p.ag!==0)return;
   G.hof.unshift({n:p.name,pos:p.pos,age:p.age,pk,y:ymd(G.d).y,cl:c?c.n:'',caps:p.nt?p.nt[0]:0,gl:p.nt?p.nt[1]:0,hon:(p.hon||[]).slice(-4),mine:p.ag===0?1:0});if(G.hof.length>400)G.hof.length=400;}
-function retireP(p,keepEv){const c=club(p),pos=p.pos;hofAdd(p);if(p.ag===0)alumAdd(p,c);
+function retireP(p,keepEv){const c=club(p),pos=p.pos;if(G.mgr&&isMine(c))ownNote('apo',p.name+' ('+p.age+' anos) se aposentou e deixou o elenco.');hofAdd(p);if(p.ag===0)alumAdd(p,c);
   if(p.ag===0){G.clients=G.clients.filter(i=>i!==p.id);G.offers=G.offers.filter(o=>o.pid!==p.id);if(!keepEv)G.events=G.events.filter(e=>e.pid!==p.id);}
   delP(p);if(c&&squad(c.id).length<22)baseFor(c,pos);}
 /* vaga no elenco: sobe sempre um garoto da base do clube. Primeiro o melhor da posição, depois o de uma posição vizinha, depois o melhor de todos, mesmo que seja fraco. Jogador novo só nasce na base. */
