@@ -6930,7 +6930,7 @@ let XIS=new Set();
 (function(){try{if(typeof document==='undefined'||!document.addEventListener)return;
   document.addEventListener('gesturestart',e=>e.preventDefault(),{passive:false});
   document.addEventListener('touchmove',e=>{if(e.touches&&e.touches.length>1)e.preventDefault();},{passive:false});
-  let lt=0;document.addEventListener('touchend',e=>{const n=Date.now();if(n-lt<300&&!(e.target&&e.target.closest&&e.target.closest('input,textarea,select')))e.preventDefault();lt=n;},{passive:false});}catch(e){}})();
+  /* o zoom de toque duplo já é bloqueado por touch-action:manipulation; o antigo bloqueio por touchend engolia toques logo depois de rolar a tela */}catch(e){}})();
 const natTag=p=>{const n=natName(p);return n?flagS(n)+esc(n)+' · ':'';};
 /* titulares do momento, sem o sorteio usado na partida */
 function xiOf(cid){const av=squad(cid).filter(p=>!p.injury&&!(p.boost<0)&&!p.lent&&!isSus(p));const sc=p=>p.ovr+(p.boost>0?30:0)-(p.adapt>0?4:0)-(p.fat||0)*1.6;
@@ -9073,7 +9073,7 @@ function apLock(){try{if(!G)return;if(G.owns&&G.owns.length)document.querySelect
 
 /* ================= RENDER, CARREGAMENTO, ANIMAÇÕES ================= */
 const LOAD_MSG=['Rodada em andamento','Olheiros ligando','Diretorias fazendo contas','Imprensa apurando','Vestiários fervendo','Telefone tocando'];
-function startLoading(){if(G&&G.mgr&&G.own&&mgrXIBlock())return;const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,dur=reduce?450:1500;ui.loading=true;
+function startLoading(){if(G&&G.mgr&&G.own&&mgrXIBlock())return;const reduce=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches,dur=reduce?350:900;ui.loading=true;
   const msgs=shuffle(LOAD_MSG.slice()),el=$('#loading');
   el.innerHTML='<div class="ld-box"><span class="eyebrow">'+fdate(G.d)+' a '+fdate(G.d+6)+'</span><div class="ld-pitch"><i class="ld-ball"></i></div><b id="ld-t">'+msgs[0]+'…</b><div class="ld-bar"><i style="animation-duration:'+dur+'ms"></i></div></div>';
   el.hidden=false;renderHeader();let k=0;const it=setInterval(()=>{k++;const t=$('#ld-t');if(t)t.textContent=msgs[k%msgs.length]+'…';},380);
