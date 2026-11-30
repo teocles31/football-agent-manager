@@ -288,6 +288,7 @@ table.squad td{padding:4px 8px}
 .meters.one{grid-template-columns:1fr}
 .hc-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.hc-t{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}.hc-t b{display:block;font-size:20px;line-height:1.1}.hc-t span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
 .hc-cl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hc-cl .chip{display:inline-flex;align-items:center;gap:4px}.hc-h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 2px}
+.hc-tg{display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px}.hc-tr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;border:1px solid color-mix(in srgb,var(--gold) 55%,var(--line));background:color-mix(in srgb,var(--gold) 14%,var(--surface))}.hc-tr b{display:block;font-size:16px;line-height:1.2}.hc-tr small{display:block;color:var(--ink2);font-size:12px;margin-top:2px}.hc-cup{flex:none;width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;background:var(--gold)}.hc-x{flex:none;font-size:26px;font-weight:800;line-height:1}.hc-tn{font-size:14px;font-weight:700}
 .hc-s{border-top:1px solid var(--line);padding:10px 0 4px}.hc-sh{display:flex;align-items:center;gap:8px}.hc-sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc-n{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font-size:14px}.hc-n b{margin-left:auto;color:var(--good)}.hc-s p{margin:2px 0}
 .coachc{display:flex;flex-direction:column;gap:8px}.coach-h{display:flex;align-items:center;gap:10px}
 @media (max-width:900px){.dash>.c-warn,.dash>.c-purple{grid-column:span 12}}
@@ -5804,17 +5805,15 @@ function hcCard(me){hcSeed(me);const H=me.hc,op=!!(ui.fold&&ui.fold.hc),T={j:0,v
   let h='<section class="card c-gold">'+cardH('cup','Hall da fama do técnico',tglB('fold',op,'Hall da fama do técnico','hc'))+
    '<div class="hc-k">'+tile(cl.length,'Clube'+(cl.length===1?'':'s'))+tile(tit.length,'Título'+(tit.length===1?'':'s'))+tile(T.j,'Jogos')+tile(hcAp(T)+'%','Aproveit.')+'</div>';
   if(!op)return h+'</section>';
-  h+=(cl.length?'<div class="hc-cl">'+cl.map(id=>{const c=G.clubs[id],rs=H.filter(r=>r.cid===id),ys=rs.map(r=>r.y);return'<span class="chip">'+crest(c,16)+' '+esc(c.n)+' · '+Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):'')+'</span>';}).join('')+'</div>':'')+
-   (tit.length?'<h3 class="hc-h3">Títulos</h3><div class="hc-cl">'+tit.map(x=>'<span class="chip good">🏆 '+esc(x[0])+'</span>').join('')+'</div>':'')+
-   '<h3 class="hc-h3">Temporada a temporada</h3>'+
-   (H.length?H.map(r=>{const c=G.clubs[r.cid]||{n:r.cn},mny=v=>fmtC(v,c);
-     let ps=r.pos?'<span class="chip">'+r.pos+'º '+esc(r.lg)+'</span>':'';if(!r.pos&&r.y===ymd(G.d).y&&c.id===G.own.cid){const L=curLeague(c.lg);if(L&&L.tab&&L.tab[c.id])ps='<span class="chip info">'+(sortedTab(L).indexOf(c.id)+1)+'º '+esc(L.sh||L.name)+' · em andamento</span>';}
-     return'<div class="hc-s"><div class="hc-sh">'+crest(c,26)+'<b>'+r.y+' · '+esc(c.n)+'</b>'+ps+'</div>'+
-      '<div class="hc-n"><span>'+r.j+' J</span><span>'+r.v+' V</span><span>'+r.e+' E</span><span>'+r.d+' D</span><span>'+r.gp+'–'+r.gc+'</span><b>'+hcAp(r)+'%</b></div>'+
-      (r.tit.length?'<div class="hc-cl">'+r.tit.map(t=>'<span class="chip good">🏆 '+esc(t)+'</span>').join('')+'</div>':'')+
-      '<p class="small"><span class="muted">Maior compra:</span> '+(r.buy?esc(r.buy.n)+' · '+mny(r.buy.v)+(r.buy.o?' <span class="muted">(do '+esc(r.buy.o)+')</span>':''):'<span class="muted">nenhuma</span>')+'</p>'+
-      '<p class="small"><span class="muted">Maior venda:</span> '+(r.sell?esc(r.sell.n)+' · '+mny(r.sell.v)+' <span class="muted">(ao '+esc(r.sell.o)+')</span>':'<span class="muted">nenhuma</span>')+'</p>'+
-      ((r.nb||r.ns)?'<p class="small muted">'+r.nb+' compra'+(r.nb===1?'':'s')+' ('+mny(r.gb)+') · '+r.ns+' venda'+(r.ns===1?'':'s')+' ('+mny(r.gs)+')</p>':'')+'</div>';}).join(''):'<p class="small muted">O histórico começa a contar a partir de agora: cada jogo, título e transferência entra aqui.</p>');
+  /* títulos agrupados: troféu, quantas vezes e os anos */
+  const TG={};tit.forEach(x=>{const m=/^(.*?)\s*(\d{4}(?:\/\d{2,4})?)$/.exec(x[0]),n=m?m[1]:x[0],y=m?m[2]:'';(TG[n]||(TG[n]=[])).push(y);});
+  const tk=Object.keys(TG).sort((a,b)=>TG[b].length-TG[a].length||a.localeCompare(b));
+  h+=(tk.length?'<h3 class="hc-h3">Títulos</h3><div class="hc-tg">'+tk.map(n=>'<div class="hc-tr"><span class="hc-cup">🏆</span><div class="grow"><b>'+esc(n)+'</b><small>'+TG[n].filter(Boolean).sort().join(' · ')+'</small></div><span class="hc-x">'+TG[n].length+'×</span></div>').join('')+'</div>':'')+
+   '<h3 class="hc-h3">Temporadas</h3>'+
+   (H.length?H.map(r=>{const c=G.clubs[r.cid]||{n:r.cn};
+     let ps=r.pos?'<span class="chip">'+r.pos+'º</span>':'';if(!r.pos&&r.y===ymd(G.d).y&&c.id===G.own.cid){const L=curLeague(c.lg);if(L&&L.tab&&L.tab[c.id])ps='<span class="chip info">'+(sortedTab(L).indexOf(c.id)+1)+'º · em andamento</span>';}
+     return'<div class="hc-s"><div class="hc-sh">'+crest(c,26)+'<b>'+r.y+' · '+esc(c.n)+'</b>'+(r.tit.length?'<span class="hc-tn">🏆'+(r.tit.length>1?r.tit.length:'')+'</span>':'')+ps+'</div>'+
+      '<div class="hc-n"><span>'+r.j+' J</span><span>'+r.v+' V</span><span>'+r.e+' E</span><span>'+r.d+' D</span><b>'+hcAp(r)+'%</b></div></div>';}).join(''):'<p class="small muted">O histórico começa a contar a partir de agora.</p>');
   return h+'</section>';}
 function mgrCoach(o,c){const me=c.coach;mgrSk(me);mgrR(me);const k=me.sk,ask=me.ask||{};
   let h='<section class="card c-purple">'+cardH('coach','Seu técnico','<span class="chip info">Nível '+me.r+'</span>')+
@@ -6101,7 +6100,7 @@ function mLive(){const L=G.live,H=G.clubs[L.sd[0].c],A=G.clubs[L.sd[1].c],mi=lvM
        '<div class="lv-fn"><span>Funções do jogador</span><div class="lv-fg">'+RL.map(x=>'<button class="lv-fb'+(rlOn(G.own,x[0],sel)?' on':'')+'" data-a="mgrole" data-k="'+x[0]+'" data-p="'+sel+'" title="'+x[1]+'"><i class="'+(x[0]==='cap'?'cap':'')+'">'+x[2]+'</i><small>'+rlLbl(G.own,x[0],sel,x[1])+'</small></button>').join('')+'</div></div>'+
        '<div class="lv-sw"><span>Trocar de posição com um titular <em>(não conta como substituição)</em></span><div class="lv-swl">'+S.on.filter(y=>y.id!==sel&&y.r!==xo.r&&G.P[y.id]).sort((a,b)=>POS.indexOf(a.r)-POS.indexOf(b.r)).map(y=>{const p=G.P[y.id],ppa=lvPP(S,q,y),ppb=lvPP(S,p,xo);return'<button class="lv-swb" data-a="lvswap" data-p="'+y.id+'" title="'+esc(p.name)+' vai para '+xo.r+', '+esc(q.name)+' vai para '+y.r+'"><span class="rel-pos" style="--pc:'+PC[y.r]+'">'+cellDP(y.c)+'</span>'+esc(shortN(p.name))+(ppa||ppb?' <i class="nok">⚠</i>':'')+'</button>';}).join('')+'</div></div>';
     if(S.subs>=5&&L.phase!=='pre')sb+='<p class="lv-tip">Você já fez as 5 substituições.</p>';
-    else{const B=byPos(S.bench.filter(id=>ui.lvAll||(G.P[id]&&(G.P[id].pos===xo.r||isSec(G.P[id],xo.r)))));
+    else{/* quem encaixa melhor na vaga vem primeiro: mesma posição, depois a mais próxima, depois o nível */const B=S.bench.filter(id=>G.P[id]&&(ui.lvAll||G.P[id].pos===xo.r||isSec(G.P[id],xo.r))).map(id=>{const p=G.P[id],pp=lvPP(S,p,xo);return[id,pp,p.pos===xo.r?0:1,p.ovr-pp];}).sort((a,b)=>a[1]-b[1]||a[2]-b[2]||b[3]-a[3]).map(x=>x[0]);
       sb+='<div class="lv-in-h"><span class="lv-tag in">ENTRA</span><span class="small muted">'+(ui.lvAll?'todos do banco':POSPL[xo.r]+' e secundários do banco')+'</span></div><div class="lv-bn">'+
        (B.map(id=>{const p=G.P[id];if(!p)return'';const pp=lvPP(S,p,xo);return'<button class="lv-bp" data-a="lvin" data-p="'+id+'">'+avatar(p,30)+'<span class="grow"><b>'+esc(p.name)+'</b><small><span class="chip pchip" style="--pc:'+PC[p.pos]+'">'+posL(p)+'</span> nível '+(p.ovr-pp)+' · '+srI(p)+(pp?' · <span class="'+(pp<=2?'warnk':'nok')+'">'+fitTxt(p,xo.r,S.mine?xo.c:null)+'</span>':'')+'</small></span>'+enb(id)+'<span class="lv-go2">Entrar</span></button>';}).join('')||'<p class="lv-tip">Nenhum '+POSN[xo.r]+' no banco.</p>')+'</div>'+
        (S.bench.some(id=>G.P[id]&&G.P[id].pos!==xo.r&&!isSec(G.P[id],xo.r))?'<button class="lv-more" data-a="lvall">'+(ui.lvAll?'Mostrar só '+POSPL[xo.r]:'Ver outras posições (improvisar)')+'</button>':'');}
