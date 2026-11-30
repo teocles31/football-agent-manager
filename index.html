@@ -5699,8 +5699,6 @@ const mgrWhy=(p,c)=>!p?'saiu do clube':p.club!==c.id?'saiu do clube':p.lent?'emp
 function mgrGaps(c){const o=ownOf(c);if(!o||!o.xi)return[];const xi=mgrMap(c);return xi.map((p,i)=>p?-1:i).filter(i=>i>=0);}
 /* trava: com escalação incompleta não avança para o jogo */
 function mgrXIBlock(){const c=ownC();if(!G.mgr||!c)return false;const g=mgrGaps(c);if(!g.length)return false;{let soon=false;try{soon=fixturesOf(c.id,G.d,G.d+8).some(f=>f.m&&!(f.m[2]>=0));}catch(e){soon=true;}if(!soon)return false;}
-  {const o=ownOf(c),S=slotsOf(o),CL=cellsOf(o),who=g.map(i=>{const q=o.xi&&o.xi[i]!=null?G.P[o.xi[i]]:null,w=q?mgrWhy(q,c):'';return'• '+cellDP(CL[i])+': '+(q?q.name+' ('+w+')':'vaga sem jogador');});
-   pop({k:'bad',ic:'no',ti:'Escalação incompleta',tx:(g.length>1?g.length+' vagas vazias':'1 vaga vazia')+' no time titular:\n'+who.join('\n')+'\n\nToque na vaga no campinho e escolha outro jogador, ou use Escalação automática.'});}
   ui.tab='clube';ui.osub='time';(ui.oss=ui.oss||{}).time='esc';render();window.scrollTo(0,0);return true;}
 /* média de notas na temporada (todas as competições do ano), para a aba Time */
 function seasonAvg(p){const c=club(p),L=c?curLeague(c.lg):null,Y=L?L.Y:null;let n=0,t=0;for(const k in p.st){const cp=G.comps[k];if(!cp||(Y!=null&&cp.Y!==Y))continue;const x=p.st[k];n+=x[0];t+=x[3];}return n?{a:t/n/10,n}:null;}
