@@ -687,6 +687,7 @@ html,body{touch-action:manipulation}
 .le-h{margin:12px 0 4px}.le-tb table.lgt td,.le-tb table.lgt th{padding:3px 6px;font-size:13px}.le-tb .lnk,.le-tb .lg-cl{font-size:13px}.le-tb{flex:none;max-height:300px;overflow-y:auto;border:1px solid var(--line);border-radius:10px}
 .nx-stg{display:flex;flex-direction:column;align-items:center;gap:2px;margin:8px 0 2px;text-align:center}.nx-stg b{font-size:15px}.nx-stg span{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--gold);color:#2b2200;font-weight:800;font-size:14px;letter-spacing:.02em}
 .sw-b{margin:8px 0}.sw-p{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.sw-p small{display:block;font-size:12px;color:var(--ink2)}.sw-l{max-height:260px;overflow-y:auto;margin-top:6px;padding:0}.sw-r{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.sw-r:first-child{border-top:0}.sw-r small{display:block;font-size:12px;color:var(--ink2)}.sw-v{text-align:right;white-space:nowrap}.sw-v small{display:block;font-size:11.5px}
+.fin-per{margin-bottom:8px}.fin-top>div{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.fin-top>div:first-child{border-top:0}.fin-top small{display:block;font-size:12px;color:var(--ink2);font-weight:500}.fin-top>div>b{white-space:nowrap;text-align:right}.fin-ch{width:100%;height:110px;display:block;margin:8px 0 2px}.fin-ch .h{fill:none;stroke:var(--gold);stroke-width:2.5}.fin-ch .p{stroke:var(--ink2);stroke-width:2;stroke-dasharray:4 3;fill:var(--ink2)}.fin-ch .z{stroke:var(--line);stroke-width:1}.fin-chl{display:flex;justify-content:space-between;margin-bottom:6px}
 .tc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.tc-h h3{margin:0}.tc-o{margin:0}.tc-r{display:grid;grid-template-columns:74px 1fr;gap:6px;align-items:center}.tc-l{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.tc-c{gap:4px}.tc-c button{padding:4px 8px;font-size:11.5px}.tc-d{margin:2px 0 0;font-size:11.5px}.lv-popb .tac-n{font-size:12px;gap:2px;margin:0}
 .tac-rd{margin:2px 0 4px;padding:7px 9px;border-radius:9px;background:var(--surface2);font-size:12.5px}
 .wc-c p{margin:4px 0}
@@ -5187,7 +5188,8 @@ function clubFin(){const o=G.own,c=ownC();ownInit();const R=o.rev,est=o.est,pr=P
   return{ar,bil,tv,soc,loja,spm,spx,stf,sal,tec,mest,mbase,mct,inc,out,net:inc-out,occ,homes,att:homes?Math.round(capOf(c)*occ):0};}
 function ownWeek2(){const o=G.own,c=ownC();ownInit();const pl=PLAN[o.plan];
   o.mem=Math.round(o.mem+(o.m0*(.5+o.mood/100)*(1+.12*o.est)*pl[1]-o.mem)*.04);
-  const f=clubFin();o.lastFin=f;c.bud+=f.net;spPayWeek(o);o.mood=clamp(o.mood+(55-o.mood)*.03+PRICE[o.price][3]+pl[3]+(f.homes&&f.occ>.9?.15:0),0,100);
+  const f=clubFin();o.lastFin=f;c.bud+=f.net;spPayWeek(o);
+  {const H=o.finH||(o.finH=[]);H.push([G.d,Math.round(c.bud)].concat(FIN_K.map(k=>Math.round(f[k]||0))));if(H.length>60)H.splice(0,H.length-60);}o.mood=clamp(o.mood+(55-o.mood)*.03+PRICE[o.price][3]+pl[3]+(f.homes&&f.occ>.9?.15:0),0,100);
   const L=curLeague(c.lg);if(L&&(!o.goal||o.goal.lid!==L.id))ownGoal();
   if(o.spm&&o.spm.until<=G.d){news('Acabou o contrato do '+c.n+' com o patrocinador master '+o.spm.b+'. Escolha um novo em Clube, Patrocínios.','clube');o.spm=null;o.spmOff=null;}
   SPK.forEach(d=>{const x=o.sps&&o.sps[d[0]];if(x&&x.until<=G.d){news('Acabou o patrocínio de '+d[1].toLowerCase()+' do '+c.n+' com a '+dispB(x.b)+'. Escolha outro em Clube, Patrocínios.','clube');o.sps[d[0]]=null;if(o.spOffs)o.spOffs[d[0]]=null;}});}
@@ -5200,6 +5202,13 @@ function spmOffers(){const o=G.own,c=ownC();ownInit();const f=(.8+o.mood/250),b=
 function titleBonus0(cl){const o=G.own;if(o&&o.spm&&o.spm.bon&&o.spm.until>G.d){cl.bud+=o.spm.bon;news('O patrocinador master '+o.spm.b+' pagou '+fmt(o.spm.bon)+' de bônus pelo título do '+cl.n+'.','clube');}
   if(o)SPK.forEach(d=>{const x=spOn(o,d[0]);if(x&&x.bon){cl.bud+=x.bon;news('A '+dispB(x.b)+' ('+d[1].toLowerCase()+') pagou '+fmt(x.bon)+' de bônus pelo título do '+cl.n+'.','clube');}});}
 const ownUpCost=(k,l)=>nice(G.own.rev*(k==='base'?B_UP:k==='est'?E_UP:C_UP)[l]);
+/* finanças por período: o histórico guarda as 60 últimas semanas (dia, caixa e cada receita/despesa) */
+const FIN_K=['bil','tv','soc','spm','spx','loja','ar','sal','tec','stf','mest','mbase','mct'],FIN_IN=['bil','tv','soc','spm','spx','loja','ar'];
+const finSeasonEnd=()=>{const y=ymd(G.d).y;return G.uni?dayOf(y,12,31):(G.d+365);};
+const finSeasonStart=()=>G.uni?dayOf(ymd(G.d).y,1,1):G.d-364;
+/* soma do período: 'sem' (última semana), 'mes' (4 últimas), 'ano' (temporada até agora) */
+function finSum(o,per,fin){const H=o.finH||[];if(per==='sem'||!H.length)return Object.assign({n:1},fin);const L=per==='mes'?H.slice(-4):H.filter(x=>x[0]>=finSeasonStart());const R={n:L.length};
+  FIN_K.forEach((k,i)=>R[k]=L.reduce((t,x)=>t+(x[i+2]||0),0));R.inc=FIN_IN.reduce((t,k)=>t+R[k],0);R.out=FIN_K.filter(k=>!FIN_IN.includes(k)).reduce((t,k)=>t+R[k],0);R.net=R.inc-R.out;R.homes=fin.homes;return R;}
 const finRow=(l,v,mx,cls)=>'<div class="finr"><span>'+l+'</span><b class="'+(cls||'')+'">'+fmt(v)+'</b><i style="--w:'+Math.round(v/Math.max(1,mx)*100)+'%"></i></div>';
 
 /* ---------- telas ---------- */
@@ -5228,13 +5237,33 @@ function ownSoc(o,c,pres){let h='';
    '<p class="small muted">'+(pres?'Associação não distribui lucro: como presidente você não retira dividendos. A assembleia aprova a SAF com mais facilidade quando a torcida está feliz (chance hoje: '+Math.round(clamp((o.mood-35)/50,.1,.95)*100)+'%).':'Sua fatia nos dividendos é de '+o.pct+'%. Retirar dinheiro do clube irrita a torcida.')+'</p>'+
    '<div class="acts">'+(pres?'<button class="btn danger" data-a="resign">Renunciar à presidência</button>':'<button class="btn danger" data-a="sellclub">Vender suas ações por '+fmt(sellVal(c))+'</button>')+'</div></section>';
   return h;}
-function ownFinV(o,c,fin,part){const ri=[['Bilheteria'+(fin.homes?' ('+fin.homes+' jogo'+(fin.homes>1?'s':'')+' em casa)':' (sem jogo em casa)'),fin.bil],['Direitos de TV',fin.tv],['Sócio-torcedor',fin.soc],['Patrocinador master',fin.spm],['Outros patrocínios',fin.spx||0],['Loja e licenciamento',fin.loja],['Áreas do estádio',fin.ar||0]],
+/* projeção até o fim da temporada: folha, receitas médias, prêmio da liga pela posição atual e caixa previsto */
+function finPlanH(o,c,fin,full){const H=o.finH||[],end=finSeasonEnd(),wl=Math.max(0,Math.ceil((end-G.d)/7)),last=H.slice(-8),avgIn=last.length?Math.round(last.reduce((t,x)=>t+FIN_IN.reduce((a,k)=>a+(x[FIN_K.indexOf(k)+2]||0),0),0)/last.length):fin.inc;
+  const sal=fin.sal+fin.tec+(fin.stf||0),fixo=fin.out-sal,L=curLeague(c.lg),pos=leaguePos(c.id),n=L?Object.keys(L.tab).length:20,prz=L&&pos&&!L.rounds.every(x=>x.done)?przLgV(L,pos,n):0;
+  const proj=Math.round(c.bud+(avgIn-fin.out)*wl+prz),W=52/12,sq=squad(c.id).filter(p=>!(p.loan&&p.loan.from!==c.id)),top=sq.slice().sort((a,b)=>(b.wage||0)-(a.wage||0)).slice(0,5);
+  const endM=Math.floor((end-D0)/DAY/30.44),exp=sq.filter(p=>p.ce!=null&&p.ce<=curMonth()+Math.ceil(wl/4.3)),expW=exp.reduce((t,p)=>t+(p.wage||0),0);
+  /* gráfico do caixa: histórico + linha prevista */
+  const pts=H.slice(-26).map(x=>x[1]),all=pts.concat([proj]),lo=Math.min(...all),hi=Math.max(...all),pad=Math.max(1,(hi-lo)*.15),mn=lo>0?Math.max(0,lo-pad):lo-pad,mx=hi+pad,Y=v=>(96-(v-mn)/(mx-mn||1)*88).toFixed(1),N=pts.length,X=i=>(4+i*(232/Math.max(1,N))).toFixed(1);
+  const svg=N>=2?'<svg class="fin-ch" viewBox="0 0 244 100" preserveAspectRatio="none" role="img" aria-label="Evolução do caixa">'+(mn<0?'<line x1="0" x2="244" y1="'+Y(0)+'" y2="'+Y(0)+'" class="z"/>':'')+'<polyline class="h" points="'+pts.map((v,i)=>X(i)+','+Y(v)).join(' ')+'"/><line class="p" x1="'+X(N-1)+'" y1="'+Y(pts[N-1])+'" x2="240" y2="'+Y(proj)+'"/></svg><p class="small muted fin-chl"><b style="color:var(--gold)">━</b> caixa nas últimas '+N+' semanas · <b>┅</b> previsão até '+fdate(end)+'</p>':'<p class="small muted">O gráfico aparece depois de 2 semanas de histórico.</p>';
+  let h='<section class="card c-info">'+cardH('report','Projeção da temporada')+
+   '<div class="kpis"><div class="kpi"><span>Caixa hoje</span><b>'+fmt(c.bud)+'</b></div><div class="kpi"><span>Caixa previsto em '+fdate(end)+'</span><b class="'+(proj>=0?'up':'dn')+'">'+fmt(proj)+'</b><small>'+wl+' semanas</small></div></div>'+svg+
+   '<div class="finr"><span>Receitas previstas ('+fmt(avgIn)+'/sem, média recente)</span><b class="up">+'+fmt(avgIn*wl)+'</b></div>'+
+   '<div class="finr"><span>Salários (elenco, técnico e comissão)</span><b class="dn">-'+fmt(sal*wl)+'</b></div>'+
+   '<div class="finr"><span>Manutenção (estádio, base e CT)</span><b class="dn">-'+fmt(fixo*wl)+'</b></div>'+
+   (prz?'<div class="finr"><span>Prêmio da liga se terminar em '+pos+'º</span><b class="up">+'+fmt(prz)+'</b></div>':'')+
+   '<p class="small muted">Não entram vendas, contratações, luvas nem prêmios de copas, que ainda não aconteceram.'+(proj<0?' <b class="nok">Nesse ritmo o caixa fica negativo: venda alguém ou corte salários.</b>':'')+'</p></section>';
+  h+='<section class="card">'+cardH('money','Folha salarial')+'<div class="kpis"><div class="kpi"><span>Por semana</span><b>'+fmt(sal)+'</b></div><div class="kpi"><span>Por mês</span><b>'+fmt(Math.round(sal*W))+'</b></div><div class="kpi"><span>Por ano</span><b>'+fmt(sal*52)+'</b></div><div class="kpi"><span>Folha × receita</span><b class="'+(avgIn&&sal/avgIn>.7?'dn':'')+'">'+(avgIn?Math.round(sal/avgIn*100):0)+'%</b><small>'+(avgIn&&sal/avgIn>.7?'alta':'saudável até 70%')+'</small></div></div>'+
+   '<span class="lbl">Maiores salários</span><div class="fin-top">'+top.map(p=>'<div>'+avatar(p,26)+'<span class="grow"><b>'+esc(shortN(p.name))+'</b><small>'+posL(p)+' · até '+fmonth(p.ce)+'</small></span><b>'+fmt(p.wage||0)+'<small>/sem</small></b></div>').join('')+'</div>'+
+   (exp.length?'<p class="small muted">'+exp.length+' contrato'+(exp.length>1?'s acabam':' acaba')+' até o fim da temporada ('+fmt(Math.round(expW*W))+'/mês de salário). Renove quem quer manter no Elenco.</p>':'')+'</section>';
+  return h;}
+function ownFinV(o,c,fin0,part){const per=ui.finP||'sem',fin=finSum(o,per,fin0),pn={sem:'na semana',mes:'nas últimas 4 semanas',ano:'na temporada'}[per],pt={sem:'da semana',mes:'do mês',ano:'da temporada'}[per];const ri=[['Bilheteria'+(per==='sem'?(fin.homes?' ('+fin.homes+' jogo'+(fin.homes>1?'s':'')+' em casa)':' (sem jogo em casa)'):''),fin.bil],['Direitos de TV',fin.tv],['Sócio-torcedor',fin.soc],['Patrocinador master',fin.spm],['Outros patrocínios',fin.spx||0],['Loja e licenciamento',fin.loja],['Áreas do estádio',fin.ar||0]],
     de=[['Salários do elenco',fin.sal],['Técnico',fin.tec],['Comissão de apoio',fin.stf||0],['Manutenção do estádio',fin.mest],['Categorias de base',fin.mbase],['Centro de treinamento',fin.mct]],mx=Math.max(...ri.map(x=>x[1]),...de.map(x=>x[1]));
-  let h='<div class="kpis tint">'+[['Receitas',fmt(fin.inc),'na semana'],['Despesas',fmt(fin.out),'na semana'],['Resultado',(fin.net>=0?'+':'-')+fmt(Math.abs(fin.net)),fin.net>=0?'lucro':'prejuízo'],['Caixa do clube',fmt(c.bud),'disponível']].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>').join('')+'</div>'+
-   '<div class="dcols"><section class="card c-good">'+cardH('money','Receitas da semana','<b class="up">+'+fmt(fin.inc)+'</b>')+ri.map(x=>finRow(x[0],x[1],mx,'')).join('')+'</section>'+
-   '<section class="card c-bad">'+cardH('report','Despesas da semana','<b class="dn">-'+fmt(fin.out)+'</b>')+de.map(x=>finRow(x[0],x[1],mx,'')).join('')+
+  let h='<div class="seg sm fin-per">'+[['sem','Semana'],['mes','Mês'],['ano','Temporada']].map(x=>'<button data-a="finp" data-v="'+x[0]+'" aria-pressed="'+(per===x[0])+'">'+x[1]+'</button>').join('')+'</div>'+(per!=='sem'&&fin.n<(per==='mes'?4:2)?'<p class="small muted">Histórico começa a contar agora: '+fin.n+' semana'+(fin.n>1?'s':'')+' registrada'+(fin.n>1?'s':'')+'.</p>':'')+
+  '<div class="kpis tint">'+[['Receitas',fmt(fin.inc),pn],['Despesas',fmt(fin.out),pn],['Resultado',(fin.net>=0?'+':'-')+fmt(Math.abs(fin.net)),fin.net>=0?'lucro':'prejuízo'],['Caixa do clube',fmt(c.bud),'disponível']].map(k=>'<div class="kpi"><span>'+k[0]+'</span><b>'+k[1]+'</b><small>'+k[2]+'</small></div>').join('')+'</div>'+
+   '<div class="dcols"><section class="card c-good">'+cardH('money','Receitas '+pt,'<b class="up">+'+fmt(fin.inc)+'</b>')+ri.map(x=>finRow(x[0],x[1],mx,'')).join('')+'</section>'+
+   '<section class="card c-bad">'+cardH('report','Despesas '+pt,'<b class="dn">-'+fmt(fin.out)+'</b>')+de.map(x=>finRow(x[0],x[1],mx,'')).join('')+
    '<div class="finr tot"><span>Resultado</span><b class="'+(fin.net>=0?'up':'dn')+'">'+(fin.net>=0?'+':'-')+fmt(Math.abs(fin.net))+'</b></div><p class="small muted">Caixa do clube: <b>'+fmt(c.bud)+'</b>. Receita de referência: '+fmt(o.rev)+' por semana.</p></section></div>';
-  if(part==='res')return h;if(part)h='';
+  if(part==='res')return h;if(part==='plan')return finPlanH(o,c,fin0,1);if(part)h='';
   const pl=c.przL||[],po=part==='prz'||!!(ui.fold&&ui.fold.oprz),isCur=x=>c.przT!=null?x.d>c.przT:(c.przS||0)>0,cur=pl.filter(isCur),old=pl.filter(x=>!isCur(x)),
     oldT=c.przP!=null?c.przP:old.reduce((t,x)=>t+x.v,0),oldL=c.przPL?'Temporada '+esc(c.przPL):'Temporada passada',
     li=L=>'<div class="list">'+L.slice(0,8).map(x=>'<div><span class="small muted">'+fdate(x.d)+'</span><span class="grow small">'+esc(x.w.charAt(0).toUpperCase()+x.w.slice(1))+'</span><b class="val up">+'+fmt(x.v)+'</b></div>').join('')+'</div>';
@@ -6224,6 +6253,7 @@ const MGRA={
   mgauto(){const o=G.own,c=ownC();if(o){o.xi=null;o.xi=mgrCur(c);o.bench=mgrAutoBench(c);rlAuto(o,c);capPrune(o,c);}save();render();},
   ptrgo(d){const p=G.P[+d.p],c=ownC(),k=d.k==='dom'?'dom':'nova';if(!p||!c||p.club!==c.id||!ptrOpts(p)[k].includes(d.d))return;p.ptr={d:d.d,k,w:ptrWeeks(p,d.d,k==='dom'),n:0};(ui.fold||(ui.fold={})).ptr=false;toast(shortN(p.name)+' começou a treinar '+DP[d.d].toLowerCase()+': '+p.ptr.w+' semanas.');save();render();},
   ptrstop(d){const p=G.P[+d.p];if(!p||!p.ptr)return;delete p.ptr;save();render();},
+  finp(d){ui.finP=d.v;render();},
   mgslot(d){ui.slotAll=false;ui.modal={type:'mgslot',i:+d.i};render();},
   mgfn(d){const o=G.own,c=+d.c,L=FN[cellDP(c)]||[];if(!o||!L.some(x=>x[0]===d.k))return;o.fn=o.fn||{};o.fn[c]=d.k;save();render();},
   slotall(){ui.slotAll=!ui.slotAll;render();},
@@ -8374,7 +8404,7 @@ function grpBar(){const os=G.owns||[];if(!os.length||G.mgr)return'';const tot=os
    Cada aba trata de um assunto só; as abas maiores se dividem em partes no topo. ================= */
 const cwNav=()=>G&&G.mgr?[CLUB_NAV[0],['time','Time','coach']].concat(CLUB_NAV.slice(1)):CLUB_NAV;
 const CLUB_NAV=[['geral','Painel','home'],['elenco','Elenco','staff'],['tr','Mercado','deal'],['fin','Finanças','money'],['spn','Patrocínios','sign'],['est','Estrutura','build']];
-const CW_SUB={time:[['esc','Escalação'],['tec','Técnico']],elenco:[['jog','Profissional'],['base','Base'],['rel','Relatório'],['com','Comissão técnica']],tr:[['busca','Contratar'],['des','Desejos'],['venda','Vender'],['emp','Emprestar'],['hist','Histórico']],fin:[['res','Resumo'],['tor','Ingressos'],['prz','Premiações'],['soc','']],est:[['estadio','Estádio'],['areas','Áreas'],['ct','CT'],['base','Base']]};
+const CW_SUB={time:[['esc','Escalação'],['tec','Técnico']],elenco:[['jog','Profissional'],['base','Base'],['rel','Relatório'],['com','Comissão técnica']],tr:[['busca','Contratar'],['des','Desejos'],['venda','Vender'],['emp','Emprestar'],['hist','Histórico']],fin:[['res','Resumo'],['plan','Projeção'],['tor','Ingressos'],['prz','Premiações'],['soc','']],est:[['estadio','Estádio'],['areas','Áreas'],['ct','CT'],['base','Base']]};
 const CW_TIP={time:'Escalação, tática e a evolução do seu técnico.',geral:'O resumo do clube: meta, técnico e time titular.',elenco:'Quem está no elenco e quem comanda o time.',tr:'Contrate, venda, empreste e veja quem entrou e saiu.',fin:'Dinheiro que entra e sai do clube.',spn:'As marcas que pagam para estampar o clube.',est:'Obras que fazem o clube crescer.'};
 /* a semana só avança depois de passar pelos dois mundos */
 const needW=()=>{if(!G||!G.owns||!G.owns.length||G.mgr)return null;if(G.visC!==G.d)return'cl';if(G.visA!==G.d)return'ag';return null;};
