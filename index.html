@@ -286,6 +286,9 @@ table.squad td{padding:4px 8px}
 .sb-m b{top:15px;font-weight:700}.sb-m em{top:28px;color:var(--ink2)}.sb-m.on{background:var(--info)}.sb-m.on b{color:var(--info)}.sb-m.off{opacity:.4}
 .reqs{display:flex;flex-direction:column;gap:1px;font-size:13px}.req{color:var(--ink2)}.req.ok{color:var(--good);font-weight:600}
 .meters.one{grid-template-columns:1fr}
+.hc-k{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.hc-t{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:8px 4px;text-align:center;min-width:0}.hc-t b{display:block;font-size:20px;line-height:1.1}.hc-t span{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--ink2)}
+.hc-cl{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.hc-cl .chip{display:inline-flex;align-items:center;gap:4px}.hc-h3{font-size:13px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:14px 0 2px}
+.hc-s{border-top:1px solid var(--line);padding:10px 0 4px}.hc-sh{display:flex;align-items:center;gap:8px}.hc-sh b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hc-n{display:flex;flex-wrap:wrap;gap:4px 12px;margin:6px 0;font-size:14px}.hc-n b{margin-left:auto;color:var(--good)}.hc-s p{margin:2px 0}
 .coachc{display:flex;flex-direction:column;gap:8px}.coach-h{display:flex;align-items:center;gap:10px}
 @media (max-width:900px){.dash>.c-warn,.dash>.c-purple{grid-column:span 12}}
 @media (max-width:700px){.paths{grid-template-columns:1fr}.sklist{grid-template-columns:1fr}.ob-art{flex-basis:140px}.office-art{width:140px}}
@@ -2904,6 +2907,7 @@ function play(comp,m,neutral,phase,day,pre){const H=G.clubs[m[0]],A=G.clubs[m[1]
   coachAfter(H,hg,ag,d);coachAfter(A,ag,hg,-d);
   if(pre)return;
   if(isOwn(H)||isOwn(A)){const me=isOwn(H)?H:A,f=me===H?hg:ag,a=me===H?ag:hg,oo=ownOf(me);oo.mood=clamp(oo.mood+(f>a?2:f<a?-1.5:0),0,100);
+    if(G.mgr&&isMine(me)){const r=hcRec(me.id);if(r){r.j++;if(f>a)r.v++;else if(f<a)r.d++;else r.e++;r.gp+=f;r.gc+=a;}}
     G.wlog.push({own:1,d:day,cs:comp.sh,opp:me===H?A.id:H.id,home:me===H,gf:f,ga:a,pl:(me===H?r1:r2).map(x=>[x[0].id,x[1],x[2],x[3],x[4]?1:0])});}
   {const bst=r1.concat(r2).reduce((b,x)=>!b||x[1]>b[1]?x:b,null);if(bst){const ss=bst[0].st[comp.id];if(ss)ss[9]=(ss[9]||0)+1;}}
   [[r1,H,A,hg,ag,true],[r2,A,H,ag,hg,false]].forEach(([rs,c,o,f,a,home])=>rs.forEach(([p,rt,ng,na,sub])=>{
@@ -2988,15 +2992,15 @@ function resolveTie(t){let a=0,b=0;t.m.forEach(m=>{if(m[0]===t.a){a+=m[2];b+=m[3
 function advance0(c,k){const st=c.ko[k];const w=st.ties.map(t=>t.w);c.pool=st.pre?(c.byes||[]).concat(w):w;
   /* a fase seguinte é sorteada assim que esta termina: os confrontos já aparecem na tela */
   if(k<c.ko.length-1&&!c.ko[k+1].ties&&!(c.t==='U'&&k+1<=1)){try{drawStage(c,k+1);przDraw(c,k+1);}catch(e){}}
-  if(k===c.ko.length-1){c.win=w[0];przChamp(c,c.win);const cl=G.clubs[c.win];cl.tro.push(c.name+' '+c.lbl);news(cl.n+' é campeão '+compDe(c.name)+' '+c.name+' '+c.lbl+'.','liga');
+  if(k===c.ko.length-1){c.win=w[0];przChamp(c,c.win);const cl=G.clubs[c.win];cl.tro.push(c.name+' '+c.lbl);hcTit(cl,c.name+' '+c.lbl);news(cl.n+' é campeão '+compDe(c.name)+' '+c.name+' '+c.lbl+'.','liga');
     if(isOwn(cl)){addRep(4);titleBonus(cl);const oo=ownOf(cl);oo.mood=clamp(oo.mood+20,0,100);}
     squad(cl.id).forEach(p=>{if(p.ag===0){G.stats.ctit=(G.stats.ctit||0)+1;p.fame=clamp(p.fame+6,0,100);addRep(1);news(p.name+' conquistou a '+c.name+' com o '+cl.n+'.','liga');}});
     if(!G._pre){const pi=squad(cl.id).filter(p=>p.ag===0).map(p=>p.id),t=st.ties[0];if(pi.length||isOwn(cl))titleCer({eye:'Título de copa',comp:c.name+' '+c.lbl,kind:'club',win:cl.id,fin:t?'Venceu o '+G.clubs[t.w===t.a?t.b:t.a].n+' na final'+(t.pen?', nos pênaltis':' por '+Math.max(t.ga,t.gb)+' a '+Math.min(t.ga,t.gb)):'',pids:pi,own:isOwn(cl)});}}}
 function canDraw(c,k){if(k>0)return c.ko[k-1].ties&&c.ko[k-1].ties.every(t=>t.w!=null);if(c.rounds)return c.rounds.every(r=>r.done);return true;}
 function processDay(day,pre){G._pre=pre;if(G.mgr)try{ytDay(day);}catch(e){}
   for(const key in G.comps){const c=G.comps[key];
-    if(c.rounds)c.rounds.forEach(r=>{if(!r.done&&r.d<=day){r.m.forEach(m=>{if(!(m[2]>=0)&&mDay(r.d,m)<=day)play(c,m,false,true,day,pre);});if(!r.m.every(m=>m[2]>=0))return;r.done=1;if(isLP(c)||c.t==='B')przRound(c,r);if(c.t==='L'&&!pre&&G.mgr&&G.own&&c.tab[G.own.cid]&&!c.endShown&&c.rounds.every(x=>x.done)){c.endShown=1;G.lgEnd=c.id;}
-      if(c.t==='L'&&r===c.rounds[c.rounds.length-1]){const ch=G.clubs[sortedTab(c)[0]];ch.tro.push(c.name+' '+c.lbl);c.win=ch.id;if(isOwn(ch))titleBonus(ch);if(!pre){squad(ch.id).forEach(p=>{if(p.ag===0)G.stats.ctit=(G.stats.ctit||0)+1;});const pi=squad(ch.id).filter(p=>p.ag===0).map(p=>p.id);if(pi.length||isOwn(ch))titleCer({eye:'Título de liga',comp:c.name+' '+c.lbl,kind:'club',win:ch.id,fin:'Campeão com '+((c.tab[ch.id]||[])[6]||0)+' pontos',pids:pi,own:isOwn(ch)});}news(ch.n+' é campeão '+compDe(c.name)+' '+c.name+' '+c.lbl+'.','liga');}}});
+    if(c.rounds)c.rounds.forEach(r=>{if(!r.done&&r.d<=day){r.m.forEach(m=>{if(!(m[2]>=0)&&mDay(r.d,m)<=day)play(c,m,false,true,day,pre);});if(!r.m.every(m=>m[2]>=0))return;r.done=1;if(isLP(c)||c.t==='B')przRound(c,r);if(c.t==='L'&&!pre&&G.mgr&&G.own&&c.tab[G.own.cid]&&!c.endShown&&c.rounds.every(x=>x.done)){c.endShown=1;G.lgEnd=c.id;try{const r=hcRec(G.own.cid);if(r){r.pos=sortedTab(c).indexOf(G.own.cid)+1;r.lg=c.sh||c.name;}}catch(e){}}
+      if(c.t==='L'&&r===c.rounds[c.rounds.length-1]){const ch=G.clubs[sortedTab(c)[0]];ch.tro.push(c.name+' '+c.lbl);hcTit(ch,c.name+' '+c.lbl);c.win=ch.id;if(isOwn(ch))titleBonus(ch);if(!pre){squad(ch.id).forEach(p=>{if(p.ag===0)G.stats.ctit=(G.stats.ctit||0)+1;});const pi=squad(ch.id).filter(p=>p.ag===0).map(p=>p.id);if(pi.length||isOwn(ch))titleCer({eye:'Título de liga',comp:c.name+' '+c.lbl,kind:'club',win:ch.id,fin:'Campeão com '+((c.tab[ch.id]||[])[6]||0)+' pontos',pids:pi,own:isOwn(ch)});}news(ch.n+' é campeão '+compDe(c.name)+' '+c.name+' '+c.lbl+'.','liga');}}});
     /* fase de grupos (ou de liga) terminou: o mata-mata é sorteado na hora, como na copa nacional */
     if(c.ko&&c.rounds&&c.win==null&&!c.ko[0].ties&&c.rounds.every(r=>r.done)){try{drawStage(c,0);przDraw(c,0);
       if(c.ko[0].ties&&c.ko[0].ties.length)news('Sorteio d'+(/^(Oitavas|Quartas)/.test(c.ko[0].n)?'as ':'o ')+c.ko[0].n.toLowerCase()+' '+compDe(c.name)+' '+c.name+': os confrontos já estão em Competições.','liga');}catch(e){}}
@@ -3134,6 +3138,7 @@ const locked=p=>(p.lockTil||0)>G.d;
 function logMove(m){if(G._log)G._log.push(m);}
 function doTransfer(p,c,fee,kind){const src=club(p);if(fee>0)soPay(p,fee,c);if(src){src.bud+=Math.round(fee*.9);}c.bud-=fee;if(kind!=='empréstimo')c.arr=(c.arr||0)+1;
   if(kind==='empréstimo')p.lmw=p.movedW||0;setClub(p,c.id);p.movedW=G.d;p.wage=nice(wageRef(p.ovr,c.lg)*rnd(.9,1.2)*(p.age<=19?.6:1));if(kind!=='empréstimo')p.ce=contractEnd(c,ri(2,5));p.freeSince=null;
+  if(G.mgr&&kind!=='empréstimo'&&fee>0){if(isMine(c)){const r=hcRec(c.id);if(r){r.nb++;r.gb+=fee;if(!r.buy||fee>r.buy.v)r.buy={n:p.name,v:fee,o:src?src.n:''};}}else if(src&&isMine(src)){const r=hcRec(src.id);if(r){r.ns++;r.gs+=fee;if(!r.sell||fee>r.sell.v)r.sell={n:p.name,v:fee,o:c.n};}}}
   const m={d:G.d,pid:p.id,n:p.name,pos:p.pos,age:p.age,ovr:p.ovr,from:src?src.id:-1,to:c.id,fee,k:kind||''};G.moves.unshift(m);logMove(m);if(G.moves.length>150)G.moves.length=150;
   if(fee>=3e8&&!G._pre)news('Mercado da bola: '+p.name+' troca o '+(src?src.n:'mercado')+' pelo '+c.n+' por '+fmt(fee)+'.','transf');}
 /* sorteio ponderado: o melhor jogador nem sempre vai para o clube mais rico */
@@ -4455,7 +4460,7 @@ function ytScore(x){return ytAvg(x)+x.s[1]*.15+Math.min(x.s[0],7)*.03;}
 function ytEnd(T,fin){if(T.k==='SM'&&G.smq&&G.smq.length){G._popDefer=1;try{ytEnd0(T,fin);}finally{G._popDefer=0;}return;}ytEnd0(T,fin);}
 function ytEnd0(T,fin){T.win=fin.w;const ru=fin.w===fin.a?fin.b:fin.a,ps=Object.keys(T.st).map(id=>({p:G.P[id],s:T.st[id]})).filter(x=>x.p);
   news(T.name+' '+T.lbl+': '+ytName(T,T.win)+' conquista o título ao vencer '+ytName(T,ru)+' na final'+(fin.pen?', nos pênaltis':'')+'.',ytCat(T));
-  if(T.kind==='club'){const c=G.clubs[+T.win];if(c)c.tro.push(T.sh+' '+T.lbl);}
+  if(T.kind==='club'){const c=G.clubs[+T.win];if(c){c.tro.push(T.sh+' '+T.lbl);hcTit(c,T.sh+' '+T.lbl);}}
   T.sq[T.win].forEach(id=>{const p=G.P[id];if(!p)return;honAdd(p,'Título: '+T.name+' '+T.lbl);
     if(p.ag===0){p.fame=clamp(p.fame+6,0,100);p.morale=clamp(p.morale+10,0,100);addRep(T.k==='SM'?2.5:T.kind==='nat'?1.2:.6);p.fame=clamp(p.fame+(T.k==='SM'?6:0),0,100);news(p.name+' conquistou '+ytA(T)+' '+T.name+' '+T.lbl+'.',ytCat(T));
 }});
@@ -5784,11 +5789,38 @@ function mgrXP(me,n){mgrSk(me);me.xp=(me.xp||0)+n;let up=0;while(me.xp>=XP_PT){m
 const mgrMe=()=>G&&G.mgr&&G.own?G.clubs[G.own.cid].coach:null;
 const negF=()=>{const me=mgrMe();return me&&me.sk?1-.025*(me.sk.neg-1):1;};
 titleBonus=(f=>function(cl){f(cl);const me=mgrMe();if(me&&G.own.cid===cl.id){mgrXP(me,30);news(me.n+' ganhou 30 de experiência pelo título.','clube');}})(titleBonus);
+/* ===== hall da fama do técnico: uma linha por temporada em cada clube ===== */
+function hcRec(cid){if(!G.mgr||!G.own)return null;const c=G.clubs[cid],me=c&&c.coach;if(!me||!me.me)return null;hcSeed(me);const y=ymd(G.d).y;
+  let r=me.hc.find(x=>x.cid===cid&&x.y===y);if(!r){r={cid,cn:c.n,y,j:0,v:0,e:0,d:0,gp:0,gc:0,tit:[],nb:0,ns:0,gb:0,gs:0,buy:null,sell:null,pos:0,lg:''};me.hc.unshift(r);}return r;}
+function hcTit(cl,t){if(G.mgr&&!G._pre&&isMine(cl)){const r=hcRec(cl.id);if(r&&!r.tit.includes(t))r.tit.push(t);}}
+/* save antigo: títulos do clube atual desde que você chegou entram no histórico */
+function hcSeed(me){if(me.hc)return;me.hc=[];const c=ownC();if(!c||c.coach!==me)return;const y0=ymd(me.since||G.d).y;
+  (c.tro||[]).forEach(t=>{const m=/(\d{4})/.exec(t);if(!m||+m[1]<y0)return;const y=+m[1];let r=me.hc.find(x=>x.cid===c.id&&x.y===y);if(!r){r={cid:c.id,cn:c.n,y,j:0,v:0,e:0,d:0,gp:0,gc:0,tit:[],nb:0,ns:0,gb:0,gs:0,buy:null,sell:null,pos:0,lg:''};me.hc.push(r);}if(!r.tit.includes(t))r.tit.push(t);});
+  me.hc.sort((a,b)=>b.y-a.y);}
+const hcAp=r=>r.j?Math.round((r.v*3+r.e)/(r.j*3)*100):0;
+function hcCard(me){hcSeed(me);const H=me.hc,op=!!(ui.fold&&ui.fold.hc),T={j:0,v:0,e:0,d:0},cl=[],tit=[];
+  H.forEach(r=>{T.j+=r.j;T.v+=r.v;T.e+=r.e;T.d+=r.d;if(!cl.includes(r.cid))cl.push(r.cid);r.tit.forEach(t=>tit.push([t,r.cid]));});
+  const tile=(v,l)=>'<div class="hc-t"><b>'+v+'</b><span>'+l+'</span></div>';
+  let h='<section class="card c-gold">'+cardH('cup','Hall da fama do técnico',tglB('fold',op,'Hall da fama do técnico','hc'))+
+   '<div class="hc-k">'+tile(cl.length,'Clube'+(cl.length===1?'':'s'))+tile(tit.length,'Título'+(tit.length===1?'':'s'))+tile(T.j,'Jogos')+tile(hcAp(T)+'%','Aproveit.')+'</div>';
+  if(!op)return h+'</section>';
+  h+=(cl.length?'<div class="hc-cl">'+cl.map(id=>{const c=G.clubs[id],rs=H.filter(r=>r.cid===id),ys=rs.map(r=>r.y);return'<span class="chip">'+crest(c,16)+' '+esc(c.n)+' · '+Math.min(...ys)+(Math.max(...ys)>Math.min(...ys)?'–'+Math.max(...ys):'')+'</span>';}).join('')+'</div>':'')+
+   (tit.length?'<h3 class="hc-h3">Títulos</h3><div class="hc-cl">'+tit.map(x=>'<span class="chip good">🏆 '+esc(x[0])+'</span>').join('')+'</div>':'')+
+   '<h3 class="hc-h3">Temporada a temporada</h3>'+
+   (H.length?H.map(r=>{const c=G.clubs[r.cid]||{n:r.cn},mny=v=>fmtC(v,c);
+     let ps=r.pos?'<span class="chip">'+r.pos+'º '+esc(r.lg)+'</span>':'';if(!r.pos&&r.y===ymd(G.d).y&&c.id===G.own.cid){const L=curLeague(c.lg);if(L&&L.tab&&L.tab[c.id])ps='<span class="chip info">'+(sortedTab(L).indexOf(c.id)+1)+'º '+esc(L.sh||L.name)+' · em andamento</span>';}
+     return'<div class="hc-s"><div class="hc-sh">'+crest(c,26)+'<b>'+r.y+' · '+esc(c.n)+'</b>'+ps+'</div>'+
+      '<div class="hc-n"><span>'+r.j+' J</span><span>'+r.v+' V</span><span>'+r.e+' E</span><span>'+r.d+' D</span><span>'+r.gp+'–'+r.gc+'</span><b>'+hcAp(r)+'%</b></div>'+
+      (r.tit.length?'<div class="hc-cl">'+r.tit.map(t=>'<span class="chip good">🏆 '+esc(t)+'</span>').join('')+'</div>':'')+
+      '<p class="small"><span class="muted">Maior compra:</span> '+(r.buy?esc(r.buy.n)+' · '+mny(r.buy.v)+(r.buy.o?' <span class="muted">(do '+esc(r.buy.o)+')</span>':''):'<span class="muted">nenhuma</span>')+'</p>'+
+      '<p class="small"><span class="muted">Maior venda:</span> '+(r.sell?esc(r.sell.n)+' · '+mny(r.sell.v)+' <span class="muted">(ao '+esc(r.sell.o)+')</span>':'<span class="muted">nenhuma</span>')+'</p>'+
+      ((r.nb||r.ns)?'<p class="small muted">'+r.nb+' compra'+(r.nb===1?'':'s')+' ('+mny(r.gb)+') · '+r.ns+' venda'+(r.ns===1?'':'s')+' ('+mny(r.gs)+')</p>':'')+'</div>';}).join(''):'<p class="small muted">O histórico começa a contar a partir de agora: cada jogo, título e transferência entra aqui.</p>');
+  return h+'</section>';}
 function mgrCoach(o,c){const me=c.coach;mgrSk(me);mgrR(me);const k=me.sk,ask=me.ask||{};
   let h='<section class="card c-purple">'+cardH('coach','Seu técnico','<span class="chip info">Nível '+me.r+'</span>')+
    '<div class="coach-h">'+avatarS(me,48,c,'coach')+'<div class="grow"><b>'+esc(me.n)+'</b><div class="small muted">'+flagS(mgrNac(me))+esc(mgrNac(me))+(G.mgrNT?' · técnico de '+esc(G.mgrNT):'')+'</div><div class="small muted">'+(me.sp?'<b class="okk">'+me.sp+' ponto'+(me.sp>1?'s':'')+' para gastar</b>':'Nenhum ponto livre')+'</div></div></div>'+
    '<div class="meters one">'+meter('Experiência · '+me.xp+' de '+XP_PT+' para o próximo ponto',me.xp/XP_PT*100)+'</div>'+
-   '<p class="small muted">Vitória +4, empate +2, derrota +1, meta da temporada batida +30, título +30. Cada '+XP_PT+' de experiência vira 1 ponto. Melhorar custa o nível atual da habilidade em pontos.</p></section>';
+   '<p class="small muted">Vitória +4, empate +2, derrota +1, meta da temporada batida +30, título +30. Cada '+XP_PT+' de experiência vira 1 ponto. Melhorar custa o nível atual da habilidade em pontos.</p></section>'+hcCard(me);
   h+='<section><div class="sec-h"><h2>Habilidades</h2><p>Nível do técnico: '+me.r+'. Tática pesa mais; as outras somam um pouco.</p></div><div class="sk-g">'+SKS.map(x=>{const lv=k[x[0]],cost=lv;
     return'<div class="sk"><div class="sk-h"><b>'+x[1]+'</b><span class="chip">'+lv+'/10</span></div><div class="sk-d">'+Array.from({length:10},(_,i)=>'<i class="'+(i<lv?'on':'')+'"></i>').join('')+'</div><span class="small muted">'+esc(x[2])+'</span>'+
      (lv>=10?'<span class="chip good">Máximo</span>':'<button class="btn sm'+(me.sp>=cost?' pri':'')+'" data-a="mgsk" data-k="'+x[0]+'"'+(me.sp>=cost?'':' disabled')+'>Melhorar · '+cost+' ponto'+(cost>1?'s':'')+'</button>')+'</div>';}).join('')+'</div></section>';
@@ -6203,6 +6235,7 @@ function mgrWeek(){const o=G.own;if(!o||!o.mg)return;const c=ownC(),m=o.mg,gs=(G
   if(m.bc>=45)m.warn=0;
   if(m.bc<=15&&G.d-m.since>=56)mgrFire();}
 ownSeason=(f=>function(pos,s,L){const o=G.own;f(pos,s,L);if(!G.mgr||!o||!o.mg)return;const g=o.hist[0],c=ownC(),me=c.coach;if(!g||g.lbl!==L.name+' '+L.lbl)return;
+  {const r=hcRec(c.id);if(r){r.pos=pos;r.lg=L.sh||L.name;r.meta=g.t;}}
   const fail=pos>g.t+4;if(g.met)mgrXP(me,30+(pos<=g.t-3?15:0));o.mg.bc=clamp(o.mg.bc+(g.met?15:fail?-25:-5),0,100);
   if(fail&&o.mg.bc<=30){mgrFire();return;}
   if(g.met&&Math.random()<.75){const L2=mgrOffers(c,true);if(L2.length)G.mgOff={k:'up',from:c.id,L:L2.map(x=>x.id)};}})(ownSeason);
