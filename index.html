@@ -2562,7 +2562,9 @@ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function nice(v){v=Math.max(0,v);if(v<100)return Math.round(v/10)*10;const m=Math.pow(10,Math.floor(Math.log10(v))-1);return Math.round(v/m)*m;}
 let CURX=null;
-function fmt(n){if(CURX==='EUR')return fmtR(n/6).replace('R$','€');if(CURX==='USD')return fmtR(n/5.5).replace('R$','US$');return fmtR(n);}
+/* modo técnico: todo valor aparece na moeda do seu clube (euro na Europa, real no Brasil, dólar no resto) */
+function curMgr(){try{if(typeof G!=='undefined'&&G&&G.mgr&&G.own){const c=G.clubs[G.own.cid],k=curOf(c);return k==='BRL'?null:k;}}catch(e){}return undefined;}
+function fmt(n){if(CURX==null){const m=curMgr();if(m)return inCur(m,()=>fmt(n));}if(CURX==='EUR')return fmtR(n/6).replace('R$','€');if(CURX==='USD')return fmtR(n/5.5).replace('R$','US$');return fmtR(n);}
 function fmtR(n){const s=n<0?'-':'';n=Math.abs(Math.round(n));const f=(v,d)=>v.toFixed(d).replace('.',',');
   if(n>=1e9)return s+'R$ '+f(n/1e9,2)+' bi';if(n>=1e6)return s+'R$ '+f(n/1e6,n>=1e8?0:n>=1e7?1:2)+' mi';
   if(n>=1e4)return s+'R$ '+f(n/1e3,n>=1e5?0:1)+' mil';return s+'R$ '+n.toLocaleString('pt-BR');}
@@ -6698,7 +6700,7 @@ const NTCA={
 const FX0={EUR:6,USD:5.5};
 const curOf=c=>!c?'BRL':LG[c.lg]&&LG[c.lg].cur?LG[c.lg].cur:regOf(c)==='eu'?'EUR':c.cn==='Brasil'?'BRL':'USD';
 const curOfP=p=>curOf(club(p));
-function inCur(cur,fn){const o=CURX;CURX=cur==='BRL'?null:cur;try{return fn();}finally{CURX=o;}}
+function inCur(cur,fn){const o=CURX,m=curMgr();if(m!==undefined)cur=m||'BRL';CURX=cur==='BRL'?null:cur;try{return fn();}finally{CURX=o;}}
 const fmtC=(v,c)=>inCur(curOf(c),()=>fmt(v));
 function fxNow(){return G.fx||(G.fx={eur:6,usd:5.5});}
 function fxMul(c){const x=fxNow(),k=curOf(c);return k==='EUR'?x.eur/FX0.EUR:k==='USD'?x.usd/FX0.USD:1;}
