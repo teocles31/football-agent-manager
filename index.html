@@ -2721,19 +2721,19 @@ function porSync(){try{const pi=LGI('por');if(!G||G._porF||pi<0)return;G._porF=1
 /* correção: garotos da base que, numa atualização antiga, herdaram o nível de um jogador famoso de mesmo nome
    (ex.: o volante Beto, da base do Juventude, ganhou o 79 do atacante Beto da Fiorentina). Voltam ao nível da base, com a evolução normal do tempo. */
 /* modo técnico: nenhum jogo de clube durante a Copa do Mundo. O que estiver marcado dentro dela vai para depois da final, mantendo a ordem */
-function lgReflow(c,min,from){const B=new Set();for(const k in G.comps){const o=G.comps[k];if(o.reg!==c.reg||o.t==='L'||o.t==='K')continue;(o.rounds||[]).forEach(r=>B.add(r.d));(o.ko||[]).forEach(st=>st.d.forEach(d=>B.add(d)));}
+function lgReflow(c,min,from,ini){const B=new Set();for(const k in G.comps){const o=G.comps[k];if(o.reg!==c.reg||o.t==='L'||o.t==='K')continue;(o.rounds||[]).forEach(r=>B.add(r.d));(o.ko||[]).forEach(st=>st.d.forEach(d=>B.add(d)));}
       const bad=x=>{for(let y=x-2;y<=x+3;y++)if(B.has(y))return true;return false;};let prev=min==null?-1e9:min;
-      c.rounds.sort((x,y)=>x.d-y.d);c.rounds.forEach(r=>{if(r.done||r.m.some(m=>m[2]>=0)||r.d<G.d||(from!=null&&r.d<from)){if(min==null||from==null)prev=Math.max(prev,r.d+1);return;}let x=Math.max(r.d,prev+3);for(let i=0;i<60;i++,x++){const w=ymd(x).w;if((w===6||w===3)&&!bad(x))break;}r.d=x;c._sch=0;(r.m||[]).forEach(m=>{if(!(m[2]>=0)){m[4]=0;m[5]=null;}});prev=x+(ymd(x).w===6?1:0);});}
+      c.rounds.sort((x,y)=>x.d-y.d);c.rounds.forEach(r=>{if(r.done||r.m.some(m=>m[2]>=0)||(!ini&&r.d<G.d)||(from!=null&&r.d<from)){if(min==null||from==null)prev=Math.max(prev,r.d+1);return;}let x=Math.max(r.d,prev+3);for(let i=0;i<60;i++,x++){const w=ymd(x).w;if((w===6||w===3)&&!bad(x))break;}r.d=x;c._sch=0;(r.m||[]).forEach(m=>{if(!(m[2]>=0)){m[4]=0;m[5]=null;}});prev=x+(ymd(x).w===6?1:0);});}
 function wcHold(){try{if(!G||!G.uni||!G.nt)return;const ts=(G.nt.tours||[]).filter(T=>T.k==='WC'&&T.rounds&&T.rounds.length);if(!ts.length)return;
   for(const T of ts){const a=T.rounds[0].d-2,ko=T.ko||[],b=(ko.length?ko[ko.length-1].d:a+32)+1;if(G.d>b)continue;const after=b+3,inW=d=>d>=a&&d<=b&&d>=G.d;
-    const mvL=[];for(const k in G.comps){const c=G.comps[k];if(!c||c.Y==null)continue;
+    const mvL=[];let anyMv=false;for(const k in G.comps){const c=G.comps[k];if(!c||c.Y==null)continue;
       let mv=false;(c.rounds||[]).forEach(r=>{if(!r.done&&inW(r.d)&&!r.m.some(m=>m[2]>=0)){r.d=after;mv=true;}});
       let mk=false;(c.ko||[]).forEach(st=>{st.d=st.d.map((d,li)=>{const un=!st.ties||st.ties.every(t=>!t.m[li]||!(t.m[li][2]>=0));if(un&&inW(d)){mk=true;return after+7*li;}return d;});});
       if(mv&&c.rounds){c.rounds.sort((x,y)=>x.d-y.d);if(c.t==='L')mvL.push(c);else{let prev=-1e9;c.rounds.forEach(r=>{if(!r.done&&r.d<=prev)r.d=prev+3;prev=r.d;});}}
-      if(mk&&c.ko){let prev=-1e9;c.ko.forEach(st=>{st.d=st.d.map(d=>{const x=d<=prev&&d>=G.d?prev+3:d;prev=Math.max(prev,x);return x;});});}}
+      if(mv||mk)anyMv=true;if(mk&&c.ko){let prev=-1e9;c.ko.forEach(st=>{st.d=st.d.map(d=>{const x=d<=prev&&d>=G.d?prev+3:d;prev=Math.max(prev,x);return x;});});}}
     /* liga adiada volta em sábado ou quarta, com 3 dias de folga e longe dos jogos continentais; depois a copa nacional se ajusta */
     mvL.forEach(c=>lgReflow(c));
-    if(mvL.length)calFix();}}catch(e){}}
+    if(anyMv)calFix();}}catch(e){}}
 function libFix(){try{if(!G||!G.uni||G._libFix)return;G._libFix=1;for(const k in G.comps){const c=G.comps[k];if(c.t!=='B'||!c.Y)continue;
     (c.rounds||[]).forEach((r,i)=>{const x=LIB_CAL.gp[i];if(!x||r.done)return;const nd=cd(c.Y,x);if(nd>G.d&&!r.m.some(m=>m[2]>=0))r.d=nd;});
     (c.ko||[]).forEach(st=>{const x=LIB_CAL.ko.find(y=>y[0]===st.n);if(!x)return;const nd=x[1].map(y=>cd(c.Y,y));if(nd.length!==st.d.length)return;
@@ -3644,7 +3644,7 @@ function dayTriggers(d){const t=ymd(d);try{wcHold();schAll();}catch(e){}
   ['eu','sa'].forEach(reg=>{const a=winOpen(reg,d),b=winOpen(reg,d-1);if(a&&!b){G.clubs.forEach(c=>{if(regOf(c)===reg){c.arr=0;c.lo=0;c.li=0;}});news('Abriu a janela de transferências '+(reg==='eu'?'na Europa':'no Brasil e na América do Sul')+'.','transf');}
     if(!a&&b){news('Fechou a janela de transferências '+(reg==='eu'?'na Europa':'no Brasil e na América do Sul')+'.','transf');G.clients.forEach(id=>{const p=G.P[id];const c=club(p);if(p.promise&&c&&regOf(c)===reg){p.promise=null;p.trust=clamp(p.trust-25,0,100);p.morale=clamp(p.morale-15,0,100);news('A janela fechou e você não cumpriu a promessa de transferir '+p.name+'. Ele está furioso.','agencia');}});}});
   worldDay(d,t);}
-function nextWeek(){if(G&&!G._calFix){G._calFix=1;try{calFix();}catch(e){}}if(G&&G.smPend&&G.smPend.length&&!(G.smq&&G.smq.length))smFlush();if(!G||G.over||G.mgOff||G.live||G.lgEnd||G.ntc||G.paper||G.yrec||(G.phoneQ&&G.phoneQ.length)||(G.cer&&G.cer.length)||G.neg||G.events.length||G.evRes||G.summ.length||G.wk||(G.smq&&G.smq.length)||ui.modal)return;
+function nextWeek(){if(G&&!G._calFix){G._calFix=1;try{calFix();}catch(e){}}if(G&&G.uni&&!G._wkFix&&!G.lw&&!G.live){G._wkFix=1;try{calWk();calFix();}catch(e){}}if(G&&G.smPend&&G.smPend.length&&!(G.smq&&G.smq.length))smFlush();if(!G||G.over||G.mgOff||G.live||G.lgEnd||G.ntc||G.paper||G.yrec||(G.phoneQ&&G.phoneQ.length)||(G.cer&&G.cer.length)||G.neg||G.events.length||G.evRes||G.summ.length||G.wk||(G.smq&&G.smq.length)||ui.modal)return;
   if(G.lw)return nwRun();
   const snap={},rep0=G.rep,off0=G.offers.length,d0=G.d;G.clients.forEach(id=>{const p=G.P[id];snap[id]={ovr:p.ovr,inj:p.injury,m:p.morale,t:p.trust};});G.wlog=[];
   fxWeek();let inc=0;G.clients.forEach(id=>{const p=G.P[id];if(p.club!=null)inc+=p.wage*(p.comm||0)/100*fxMul(club(p));});
@@ -5519,27 +5519,29 @@ function mgrShiftSA(Y){for(const k in G.comps){const c=G.comps[k];if(c.Y===Y)mgr
 /* dia da semana fixo, como no futebol de verdade: liga no fim de semana (sáb/dom) ou na quarta; continentais na quarta; final continental no sábado sem liga.
    Assim ninguém joga com menos de 3 dias de intervalo. */
 function calWk(Y){const wd=(d,t)=>d-((ymd(d).w+6)%7)+t,pl=r=>(r.m||[]).some(m=>m&&m[2]>=0),plK=st=>(st.ties||[]).some(t=>(t.m||[]).some(m=>m&&m[2]>=0));
-  for(const k in G.comps){const c=G.comps[k];if(c.Y!==Y||c._wk||c.t!=='L'||!c.rounds)continue;c._wk=1;let prev=-1e9;
-    c.rounds.forEach(r=>{if(pl(r)){prev=r.d;return;}const w=ymd(r.d).w,mid=w>=1&&w<=4;let x=wd(r.d,mid?2:5);while(x<prev+3)x+=mid?3:7;if(ymd(x).w===3&&r.m)r.m.forEach(m=>m[4]=0);r.d=x;prev=x+1;});}
-  const lgD=reg=>{const S=new Set();for(const k in G.comps){const c=G.comps[k];if(c.reg===reg&&c.t==='L'&&c.Y===Y)(c.rounds||[]).forEach(r=>{S.add(r.d);S.add(r.d+1);});}return S;};
-  for(const k in G.comps){const c=G.comps[k];if(c.Y!==Y||c._wk||!['B','S','E','U'].includes(c.t))continue;c._wk=1;const L=lgD(c.reg),near=d=>{for(let x=d-2;x<=d+2;x++)if(L.has(x))return true;return false;};
+  for(const k in G.comps){const c=G.comps[k];if((Y!=null&&c.Y!==Y)||c._wk||c.t!=='L'||!c.rounds)continue;c._wk=1;let prev=-1e9;
+    c.rounds.forEach(r=>{if(pl(r))return;const w=ymd(r.d).w,mid=w>=1&&w<=4;r.d=wd(r.d,mid?2:5);});}
+  const lgD=reg=>{const S=new Set();for(const k in G.comps){const c=G.comps[k];if(c.reg===reg&&c.t==='L'&&(Y==null||c.Y===Y))(c.rounds||[]).forEach(r=>{S.add(r.d);S.add(r.d+1);});}return S;};
+  for(const k in G.comps){const c=G.comps[k];if((Y!=null&&c.Y!==Y)||c._wk||!['B','S','E','U'].includes(c.t))continue;c._wk=1;const L=lgD(c.reg),near=d=>{for(let x=d-2;x<=d+2;x++)if(L.has(x))return true;return false;};
     (c.rounds||[]).forEach(r=>{if(!pl(r)){r.d=wd(r.d,2);(r.m||[]).forEach(m=>m[4]=0);}});
-    (c.ko||[]).forEach((st,i)=>{if(plK(st))return;st.d=st.d.map(d=>{if(i===c.ko.length-1&&st.d.length===1){let x=wd(d,5);while(near(x))x+=7;return x;}return wd(d,2);});});}}
+    (c.ko||[]).forEach((st,i)=>{if(plK(st))return;st.d=st.d.map(d=>{if(i===c.ko.length-1&&st.d.length===1){let x=wd(d,5);while(near(x))x+=7;return x;}return wd(d,2);});});}
+  for(const k in G.comps){const c=G.comps[k];if((Y==null||c.Y===Y)&&c.t==='L'&&c.rounds&&c._wk===1){c._wk=2;lgReflow(c,null,null,1);}}}
 /* copas nacionais não podem cair colado (±2 dias) nas continentais nem na liga: como a CBF faz, a data da copa anda para a semana livre mais próxima.
    Só mexe em fases que ainda não começaram. */
-function calFix(){if(!G||!G.comps)return;const busyBy={};
-  const mark=(reg,d)=>{(busyBy[reg]||(busyBy[reg]=new Set())).add(d);};
-  for(const k in G.comps){const c=G.comps[k];if(c.t==='K')continue;(c.rounds||[]).forEach(r=>{mark(c.reg,r.d);if(c.t==='L')mark(c.reg,r.d+1);});(c.ko||[]).forEach(st=>st.d.forEach(d=>mark(c.reg,d)));}
-  for(const k in G.comps){const c=G.comps[k];if(c.t!=='K'||!c.ko)continue;const B=busyBy[c.reg]||new Set(),bad=d=>{for(let x=d-2;x<=d+2;x++)if(B.has(x))return true;return false;};let prev=-1e9;
+function calFix(){if(!G||!G.comps)return;const OT=[];
+  /* só contam as datas das competições em que jogam times desta copa (cada país tem sua liga) */
+  for(const k in G.comps){const c=G.comps[k];if(c.t==='K')continue;const T=new Set(c.pool||c.teams||[]);(c.rounds||[]).forEach(r=>(r.m||[]).forEach(m=>{T.add(m[0]);T.add(m[1]);}));(c.ko||[]).forEach(st=>(st.ties||[]).forEach(t=>{T.add(t.a);T.add(t.b);}));
+    const D=new Set();(c.rounds||[]).forEach(r=>{D.add(r.d);if(c.t==='L')D.add(r.d+1);(r.m||[]).forEach(m=>{if(m[4])D.add(r.d+m[4]);});});(c.ko||[]).forEach(st=>st.d.forEach(d=>D.add(d)));OT.push({reg:c.reg,T,D,cont:c.t!=='L'});}
+  for(const k in G.comps){const c=G.comps[k];if(c.t!=='K'||!c.ko)continue;const B=new Set(),P=(c.pool||[]).concat(...Object.values(c.ent||{}).filter(Array.isArray),...(c.ko||[]).map(st=>(st.ties||[]).flatMap(t=>[t.a,t.b])));OT.forEach(o=>{if(o.reg===c.reg&&(o.cont||P.some(id=>o.T.has(id))))o.D.forEach(d=>B.add(d));});const badR=(d,r)=>{for(let x=d-r;x<=d+r;x++)if(B.has(x))return true;return false;},bad=d=>badR(d,2);let prev=-1e9;
     c.ko.forEach(st=>{const played=st.ties&&st.ties.some(t=>t.m.some(m=>m&&m[2]>=0));st.d=st.d.map(d=>{if(played||d<=G.d||(!bad(d)&&d>prev+5)){prev=Math.max(prev,d);return d;}
-      const s0=Math.max(d-6,prev+6,G.d+1);for(let x=s0;x<=s0+70;x++){const w=ymd(x).w;if(![2,3,4].includes(w)||bad(x))continue;prev=x;return x;}const x=Math.max(d,prev+6);prev=x;return x;});});}}
+      const s0=Math.max(d-6,prev+6,G.d+1);for(const r of [2,1,0])for(let x=s0;x<=s0+(r===2?70:35);x++){const w=ymd(x).w;if(![2,3,4].includes(w)||badR(x,r))continue;prev=x;return x;}let x=Math.max(d,prev+6);while(![2,3,4].includes(ymd(x).w))x++;prev=x;return x;});});}}
 function mgrSAInit(top,cdb,lib){delete G.comps[cdb.id];delete G.comps[lib.id];
   for(const li of RLG().filter(i=>LG[i].reg==='sa'&&!LG[i].top)){const cup=mkCupX(li,2026);if(cup)G.comps[cup.id]=cup;}
   const xs=qStr(7,30),lq=fillTo(top(0,6).concat(top(LGI('arg'),6),top(LGI('uru'),3),top(LGI('col'),4),top(LGI('ecu'),3),xs.slice(0,9)),32,xs.concat(top(LGI('arg'),12),top(0,20)));
   const lb=mkLIB(2026,lq,false);G.comps[lb.id]=lb;delete G.comps['SUL2026'];{const sl=mkSUL(2026,sulTeams(top,lq));G.comps[sl.id]=sl;}mgrShiftSA(2026);G.uni=1;
   /* contratos e empréstimos acabam em dezembro, junto com a temporada */
   allP().forEach(p=>{if(p.ce!=null&&p.ce%12!==11)p.ce=Math.floor(p.ce/12)*12+11;if(p.loan&&p.loan.end!=null&&p.loan.end%12!==11)p.loan.end=Math.floor(p.loan.end/12)*12+11;});
-  let d=dayOf(2026,1,12);while(ymd(d).w!==1)d--;G.d=d;calFix();G._calFix=1;G.clubs.forEach(c=>{if(c.coach)c.coach.since=G.d;});}
+  let d=dayOf(2026,1,12);while(ymd(d).w!==1)d--;G.d=d;calWk();calFix();G._calFix=1;G._wkFix=1;G.clubs.forEach(c=>{if(c.coach)c.coach.since=G.d;});}
 /* fim de temporada no calendário único: um resumão do futebol mundial */
 function mgrSeasonEnd(y){const lbl=String(y),n0=G.summ.length;seasonSummary('eu',lbl);seasonSummary('sa',lbl);const P=G.summ.splice(n0);if(!P.length)return;const s=P[0];
   P.slice(1).forEach(x=>['champs','tops','lines','awards','prizes','cc','cards'].forEach(k=>{if(x[k])s[k]=(s[k]||[]).concat(x[k]);}));s.region='all';
@@ -5974,7 +5976,7 @@ function lvPenKick(){const L=G.live,P=L.pk;if(!P)return;const n=P.n,i=n%2,r=Math
   if(done){const w=s0>s1?L.sd[0].c:L.sd[1].c;L.pw=w;L.ps=[s0,s1];lvEv(L,-1,'sys','Pênaltis: '+s0+' a '+s1+'. '+esc(G.clubs[w].n)+' se classifica!');L.phase='end';L.pause=1;lvFxSet(L,'fim',G.clubs[w].n+' passa!','Pênaltis '+s0+' – '+s1);}}
 function lvFinish(){const L=G.live;if(!L||L.phase!=='end')return;(G.liveRes=G.liveRes||{})[L.k]={sc:L.sc.slice(),str:L.str,sd:L.sd.map(S=>({st:S.st0,used:S.used,g:S.g,a:S.a,yc:S.yc,rc:S.rc,inj:S.inj,injX:S.injX||{},rb:S.rb}))};
   if(L.pw!=null&&L.tie)(G.lvPen=G.lvPen||{})[L.tie.a+'|'+L.tie.b]=L.pw;G.live=null;ui.lvOut=null;clearInterval(LVT);LVT=null;
-  const w=G.lw;if(w){processDay(w.d,false);w.d++;}ui.tab='clube';ui.osub='geral';ui.lvOpp=false;save();render();window.scrollTo(0,0);}
+  const w=G.lw;if(w){/* outro jogo do seu time no mesmo dia: também ao vivo */const x2=G.mgr&&G.own?lvFind(w.d):null;if(x2){if(mgrGaps(ownC()).length){save();mgrXIBlock();return;}lvStart(x2);save();render();window.scrollTo(0,0);return;}processDay(w.d,false);w.d++;}ui.tab='clube';ui.osub='geral';ui.lvOpp=false;save();render();window.scrollTo(0,0);}
 function lvLu(LV,i){const S=LV.sd[i],xi=S.st.map(id=>G.P[id]).filter(Boolean),subs=S.used.map(id=>G.P[id]).filter(Boolean),avg=xi.reduce((t,p)=>t+p.ovr,0)/Math.max(1,xi.length);
   return{xi,subs,avg,age:xi.reduce((t,p)=>t+p.age,0)/Math.max(1,xi.length),str:LV.str[i],live:S};}
 function lvTimer(){clearInterval(LVT);LVT=null;const L=G&&G.live;if(!L||L.pause||L.phase==='end')return;
