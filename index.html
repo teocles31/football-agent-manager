@@ -688,6 +688,7 @@ html,body{touch-action:manipulation}
 .nx-stg{display:flex;flex-direction:column;align-items:center;gap:2px;margin:8px 0 2px;text-align:center}.nx-stg b{font-size:15px}.nx-stg span{display:inline-block;padding:3px 12px;border-radius:999px;background:var(--gold);color:#2b2200;font-weight:800;font-size:14px;letter-spacing:.02em}
 .sw-b{margin:8px 0}.sw-p{display:flex;gap:10px;align-items:center;padding:8px;border:1px solid var(--line);border-radius:12px;background:var(--surface)}.sw-p small{display:block;font-size:12px;color:var(--ink2)}.sw-l{max-height:260px;overflow-y:auto;margin-top:6px;padding:0}.sw-r{display:flex;align-items:center;gap:8px;width:100%;padding:7px 10px;border:0;border-top:1px solid var(--line);background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}.sw-r:first-child{border-top:0}.sw-r small{display:block;font-size:12px;color:var(--ink2)}.sw-v{text-align:right;white-space:nowrap}.sw-v small{display:block;font-size:11.5px}
 .fin-per{margin-bottom:8px}.fin-top>div{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid var(--line)}.fin-top>div:first-child{border-top:0}.fin-top small{display:block;font-size:12px;color:var(--ink2);font-weight:500}.fin-top>div>b{white-space:nowrap;text-align:right}.fin-ch{width:100%;height:110px;display:block;margin:8px 0 2px}.fin-ch .h{fill:none;stroke:var(--gold);stroke-width:2.5}.fin-ch .p{stroke:var(--ink2);stroke-width:2;stroke-dasharray:4 3;fill:var(--ink2)}.fin-ch .z{stroke:var(--line);stroke-width:1}.fin-chl{display:flex;justify-content:space-between;margin-bottom:6px}
+.lv-agg{display:flex;justify-content:center;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--ink2);margin:-2px 0 2px;text-align:center}.lv-agg b{color:var(--ink);font-size:13px}
 .tc-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px}.tc-h h3{margin:0}.tc-o{margin:0}.tc-r{display:grid;grid-template-columns:74px 1fr;gap:6px;align-items:center}.tc-l{font-size:11px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink2)}.tc-c{gap:4px}.tc-c button{padding:4px 8px;font-size:11.5px}.tc-d{margin:2px 0 0;font-size:11.5px}.lv-popb .tac-n{font-size:12px;gap:2px;margin:0}
 .tac-rd{margin:2px 0 4px;padding:7px 9px;border-radius:9px;background:var(--surface2);font-size:12.5px}
 .wc-c p{margin:4px 0}
@@ -5766,6 +5767,7 @@ const LV_SPD=[0,650,320,110];let LVT=null;
 const lvKey=(c,m,d)=>c.id+'|'+d+'|'+m[0]+'|'+m[1];
 function lvFind(d){const o=G.own;if(!o)return null;for(const f of fixturesOf(o.cid,d,d)){if(f.sm||!f.m||(f.m[2]!=null&&f.m[2]>=0))continue;const k=lvKey(f.c,f.m,d);if(G.liveRes&&G.liveRes[k])continue;
     let tie=null,last=false,neutral=false;if(f.st&&f.c.ko){const st=f.c.ko.find(x=>x.ties&&x.ties.some(t=>t.m.includes(f.m)));if(st){const t=st.ties.find(t=>t.m.includes(f.m));tie={a:t.a,b:t.b};last=t.m.indexOf(f.m)===t.m.length-1;neutral=st.d.length===1&&st.n==='Final';
+      tie.n=t.m.length;{const m0=t.m[0];if(t.m.length>1&&m0!==f.m&&m0[2]>=0)tie.ida=[m0[0],m0[1],m0[2],m0[3]];}
       tie.ag=0;tie.bg=0;t.m.forEach(mm=>{if(mm===f.m||mm[2]==null||mm[2]<0)return;if(mm[0]===t.a){tie.ag+=mm[2];tie.bg+=mm[3];}else{tie.ag+=mm[3];tie.bg+=mm[2];}});}}
     return{f,k,ko:!!f.st,tie,last,neutral};}
   {const T=smLive();if(T){const me=String(o.cid),fc={id:T.id,name:T.name,lbl:T.lbl,sm:1};let x=null;
@@ -5965,8 +5967,12 @@ function lvRoles(S,fm){const need=mgrSlots(fm);while(need.length>S.on.length){co
   [0,1,2].forEach(ps=>need.forEach((pos,i)=>{if(asg[i])return;let b=null;left.forEach(p=>{const ok=ps===0?p.pos===pos:ps===1?NEAR_POS[pos].includes(p.pos):true;if(ok&&(!b||p.ovr>b.ovr))b=p;});if(b){asg[i]=b;left.splice(left.indexOf(b),1);}}));
   S.on=asg.filter(Boolean).map((p,i)=>({id:p.id,r:need[i]}));const fc=FM_CELLS[fm];const ac=autoCells(S.on.map(x=>x.r));S.on.forEach((x,k)=>x.c=fc&&S.on.length===11?fc[need.indexOf(x.r)+S.on.slice(0,k).filter(y=>y.r===x.r).length]:ac[k]);if(new Set(S.on.map(x=>x.c)).size!==S.on.length){S.on.forEach((x,k)=>x.c=ac[k]);}}
 /* atualiza só o que muda a cada minuto: placar, relógio, letreiro, campinho e rodada. Nada de redesenhar a tela inteira (era o que tremia) */
+/* mata-mata, jogo de volta: placar da ida e agregado ao vivo */
+function lvAggH(L){const T=L.tie;if(!L.ko||!T||!T.ida)return'';const H=L.sd[0].c,A=L.sd[1].c,hA=(H===T.a?T.ag:T.bg)+L.sc[0],aA=(A===T.a?T.ag:T.bg)+L.sc[1],i=T.ida,sn=id=>esc(shortN(G.clubs[id].n));
+  const who=hA>aA?sn(H)+' avança':aA>hA?sn(A)+' avança':'empate: pênaltis';
+  return'<div class="lv-agg" id="lv-agg"><span>Ida: '+sn(i[0])+' '+i[2]+' – '+i[3]+' '+sn(i[1])+'</span><b>Agregado '+hA+' – '+aA+'</b><span class="'+(hA===aA?'warnk':'')+'">'+who+'</span></div>';}
 function lvDraw(){const L=G&&G.live,q=id=>document.getElementById(id);if(!L)return;if(!q('lv-sc')){render();return;}
-  q('lv-sc').textContent=L.sc[0]+' – '+L.sc[1];q('lv-clk').textContent=lvClk(L);const dm=q('lv-dom');if(dm){const w=Math.round(L.dom*100);dm.innerHTML='<i style="width:'+w+'%"></i><i style="width:'+(100-w)+'%"></i>';}
+  q('lv-sc').textContent=L.sc[0]+' – '+L.sc[1];{const ag=q('lv-agg');if(ag)ag.outerHTML=lvAggH(L)||'<div id="lv-agg"></div>';}q('lv-clk').textContent=lvClk(L);const dm=q('lv-dom');if(dm){const w=Math.round(L.dom*100);dm.innerHTML='<i style="width:'+w+'%"></i><i style="width:'+(100-w)+'%"></i>';}
   q('lv-tk').innerHTML=lvTick(L);{const tl=q('lv-tl');if(tl)tl.innerHTML=lvTlH(L);}q('lv-pitch').innerHTML=L.pk&&(L.phase==='pens'||L.phase==='end')?lvPkH(L):lvPitchH(L);{const fx=q('lv-fx');if(fx&&fx.dataset.k!==String(L.fxK||0)){fx.dataset.k=String(L.fxK||0);fx.innerHTML=lvFxH(L);}}const rd=q('lv-rod');if(rd)rd.innerHTML=lvRodH(L);const al=q('lv-all');if(al)al.innerHTML=lvAllH(L);}
 const lvClk=L=>L.phase==='pre'?'Antes do jogo':L.phase==='int'?'Intervalo':L.phase==='end'?(L.ps?'Pênaltis '+L.ps[0]+'–'+L.ps[1]:'Fim de jogo'):L.phase==='pens'?'Pênaltis':L.min+"'";
 /* linha do tempo do jogo: enche com os minutos; cada gol vira uma bolinha (em cima: mandante, embaixo: visitante) */
@@ -6014,7 +6020,7 @@ function mLive(){const L=G.live,H=G.clubs[L.sd[0].c],A=G.clubs[L.sd[1].c],mi=lvM
   const team=(c,i)=>i===mi?'<div class="lv-t">'+crest(c,30)+'<b>'+esc(c.n)+'</b></div>':'<div class="lv-t"><button class="lv-opp" data-a="lvopp" aria-pressed="'+!!ui.lvOpp+'">'+crest(c,30)+'<b>'+esc(c.n)+'</b><small>'+(ui.lvOpp?'ver meu time':'ver time')+'</small></button></div>';
   const w=Math.round(L.dom*100);
   let h='<div class="sheet live"><div class="lv-cn">'+esc(L.cn)+(L.std?' · 🏟 '+esc(L.std)+(L.hr!=null?' · '+hm(L.hr):''):'')+'</div>'+
-   '<div class="lv-sb">'+team(H,0)+'<div class="lv-sc"><b id="lv-sc">'+L.sc[0]+' – '+L.sc[1]+'</b><span id="lv-clk">'+lvClk(L)+'</span></div>'+team(A,1)+'</div>'+
+   '<div class="lv-sb">'+team(H,0)+'<div class="lv-sc"><b id="lv-sc">'+L.sc[0]+' – '+L.sc[1]+'</b><span id="lv-clk">'+lvClk(L)+'</span></div>'+team(A,1)+'</div>'+(lvAggH(L)||'<div id="lv-agg"></div>')+
    '<div class="lv-dom" id="lv-dom"><i style="width:'+w+'%"></i><i style="width:'+(100-w)+'%"></i></div>'+
    '<div class="lv-tl" id="lv-tl">'+lvTlH(L)+'</div>'+
    '<div class="lv-tk" id="lv-tk">'+lvTick(L)+'</div>';
