@@ -5894,8 +5894,9 @@ function lvStep(){const L=G.live;if(!L||L.phase==='end'||L.phase==='int'||L.pend
       lvConcede(L.sd[1-i],pen);(L.gl=L.gl||[]).push([m,i]);lvFxSet(L,'gol','GOOOL!',cn+' · '+shortN(sc.name));lvEv(L,i,'gol','⚽ GOL do '+esc(cn)+'! '+esc(sc.name)+(sp?sp:pen?' (pênalti)':as?' · passe de '+esc(shortN(as.name)):''));}
     else if(Math.random()<lam[i]*2.3){const p=lvPick(S,p=>GW[p.pos]+.3);if(p){const t=pick(LV_CH),O=L.sd[1-i],gk=O.on.find(y=>y.r==='GOL');lvEv(L,i,'ch',esc(shortN(p.name))+' ('+esc(cn)+') '+t+'.');const sv=/defesa/.test(t),tr=/trave/.test(t);lvAdd(S,p.id,sv||tr?.05:-.08);
       const cr=wpick(S.on.filter(y=>y.id!==p.id&&y.r!=='GOL'),y=>AW[y.r]||1);if(cr)lvAdd(S,cr.id,.06);if(sv&&gk)lvAdd(O,gk.id,.25);else{const df=wpick(O.on.filter(y=>y.r!=='GOL'),y=>y.r==='ZAG'?2:y.r==='LAT'||y.r==='VOL'?1.3:.3);if(df)lvAdd(O,df.id,.06);}}}
-    S.on.slice().forEach(x=>{const p=G.P[x.id];if(!p)return;if(Math.random()<YC[p.pos]/90*(S.int==='for'?1.4:S.int==='lev'?.7:1)){if(S.yc[p.id]){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') leva o segundo amarelo e é expulso.');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}else{S.yc[p.id]=1;lvEv(L,i,'yc','🟨 '+esc(p.name)+' ('+esc(cn)+') leva amarelo.');}}
-      else if(Math.random()<.006/90){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') é expulso direto!');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}
+    const ck=L.ck||(L.ck=cardK(G.comps[L.k&&L.k.split('|')[0]]||null));
+    S.on.slice().forEach(x=>{const p=G.P[x.id];if(!p)return;if(Math.random()<YC[p.pos]/90*ck*(S.int==='for'?1.4:S.int==='lev'?.7:1)*(S.yc[p.id]?.45:1)){if(S.yc[p.id]){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') leva o segundo amarelo e é expulso.');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}else{S.yc[p.id]=1;lvEv(L,i,'yc','🟨 '+esc(p.name)+' ('+esc(cn)+') leva amarelo.');}}
+      else if(Math.random()<.0022/90){S.rc[p.id]=1;lvEv(L,i,'rc','🟥 '+esc(p.name)+' ('+esc(cn)+') é expulso direto!');lvOff(L,i,p.id);if(S.mine){L.pause=1;ui.lvOut=null;lvFxSet(L,'int','Expulso!',shortN(p.name)+' · ajuste o time');}}
       else if(!S.inj.includes(p.id)&&Math.random()<injRisk(p,false)/90*.7*(S.int==='for'?1.25:S.int==='lev'?.85:1)){S.inj.push(p.id);(S.injM=S.injM||{})[p.id]=L.min;S.en[p.id]=15;lvEv(L,i,'inj','✚ '+esc(p.name)+' ('+esc(cn)+') se machuca'+(S.mine?' e precisa sair.':'.'));if(S.mine){L.pause=1;ui.lvOpp=false;ui.lvOut=p.id;}}});
     lvAI(L,i);});
   if(m===45){L.phase='int';L.pause=1;lvEv(L,-1,'sys','Intervalo: '+L.sc[0]+' a '+L.sc[1]);lvFxSet(L,'int','Intervalo',shortN(H.n)+' '+L.sc[0]+' – '+L.sc[1]+' '+shortN(A.n));}
@@ -6433,6 +6434,9 @@ const FINA={finpop(){ui.stack=[];ui.modal={type:'fin'};render();}};
 /* cartões por partida: amarelo ~15% para defensores, menos para atacantes; vermelho ~1%. Suspensão: vermelho tira 1 ou 2 semanas,
    o terceiro amarelo tira 1 semana. Na estatística: s[6] amarelos, s[7] vermelhos, s[8] jogos como titular. */
 const YC={GOL:.04,ZAG:.19,LAT:.15,VOL:.21,MEI:.12,ATA:.1};
+/* rigor da arbitragem por liga (Brasil, Espanha e Argentina dão mais cartão; Inglaterra e Alemanha, menos) */
+const CARD_LG={bra:1.15,esp:1.15,arg:1.2,ita:1.05,por:1.05,col:1.1,uru:1.1,ecu:1.1,eng:.95,ger:.9,ned:.9};
+const cardK=comp=>{const li=comp&&comp.li!=null?comp.li:null;return li!=null&&LG[li]?(CARD_LG[LG[li].id]||1):1;};
 /* suspensão como no futebol brasileiro: conta por competição e por jogo (não por semana).
    3 amarelos na mesma competição = fica fora do próximo jogo dela (a contagem zera); vermelho = 1 jogo (às vezes 2, por julgamento).
    A suspensão só vale na competição em que o cartão saiu; a temporada nova começa sem cartões. */
@@ -6444,7 +6448,7 @@ function ownNextComp(){const z=NCC;if(z&&z.g===G&&z.d===G.d&&z.k===G.own.cid&&(!
 function susTxt(p){if((p.suspTil||0)>G.d)return p.awayW?'Fora: '+p.awayW:'Suspenso';const a=(p.sus||[]).filter(x=>x.n>0);if(!a.length)return'';return'Suspenso: '+a.map(x=>{const c=G.comps[x.c];return x.n+' jogo'+(x.n>1?'s':'')+(c?' ('+(c.sh||c.name)+')':'');}).join(', ');}
 /* depois de cada jogo: quem estava suspenso naquela competição cumpre um jogo */
 function susServe(comp,cid,day){squad(cid).forEach(p=>{const a=p.sus;if(!a)return;const x=a.find(y=>y.c===comp.id);if(x&&x.n>0&&x.d<day){x.n--;}p.sus=a.filter(y=>y.n>0);if(!p.sus.length)delete p.sus;});}
-function cardsFor(p,s,sub,LV,comp,day){if(!sub)s[8]=(s[8]||0)+1;const m=sub?.35:1,y=LV?!!LV.yc[p.id]:Math.random()<YC[p.pos]*m,r=LV?!!LV.rc[p.id]:Math.random()<.007*m||(y&&Math.random()<.04);const cid=comp?comp.id:null,cn=comp?(comp.sh||comp.name):'';
+function cardsFor(p,s,sub,LV,comp,day){if(!sub)s[8]=(s[8]||0)+1;const m=(sub?.35:1)*cardK(comp),y=LV?!!LV.yc[p.id]:Math.random()<YC[p.pos]*m,r=LV?!!LV.rc[p.id]:Math.random()<.0025*m||(y&&Math.random()<.02);const cid=comp?comp.id:null,cn=comp?(comp.sh||comp.name):'';
   if(y){s[6]=(s[6]||0)+1;s[9]=(s[9]||0)+1;if(s[9]>=3&&!r&&!G._pre){s[9]=0;if(cid)susAdd(p,cid,1,day);if(p.ag===0||isOwnP(p))news(p.name+' recebeu o terceiro amarelo'+(cn?' no '+cn:'')+' e está fora do próximo jogo da competição.','geral');}}
   if(r){s[7]=(s[7]||0)+1;const w=Math.random()<.25?2:1;if(!G._pre&&cid)susAdd(p,cid,w,day);if((p.ag===0||isOwnP(p))&&!G._pre)news(p.name+' foi expulso'+(cn?' no '+cn:'')+' e cumpre '+w+' jogo'+(w>1?'s':'')+' de suspensão.','geral');}}
 const isOwnP=p=>!!(G.own&&p&&p.club===G.own.cid);
