@@ -3626,14 +3626,14 @@ function clientsWeekly(){G.clients.slice().forEach(id=>{const p=G.P[id];if(!p)re
 function dayTriggers(d){const t=ymd(d);try{wcHold();schAll();}catch(e){}
   if(t.dd===1)monthly();
   if(t.m===1&&t.dd===1)ageUp();
-  if(t.m===1&&t.dd===2){if(G.uni){rolloverEU(t.y);rolloverBR(t.y);mgrShiftSA(t.y);}else rolloverBR(t.y);}
+  if(t.m===1&&t.dd===2){if(G.uni){rolloverEU(t.y);rolloverBR(t.y);mgrShiftSA(t.y);}else{rolloverBR(t.y);calFix();}}
   if(t.m===7&&t.dd===1&&!G.uni)rolloverEU(t.y);
   if(t.m===6&&t.dd===5&&!G.uni)seasonSummary('eu',(t.y-1)+'/'+String(t.y).slice(2));
   if(t.m===12&&t.dd===14){if(G.uni)mgrSeasonEnd(t.y);else seasonSummary('sa',String(t.y));}
   ['eu','sa'].forEach(reg=>{const a=winOpen(reg,d),b=winOpen(reg,d-1);if(a&&!b){G.clubs.forEach(c=>{if(regOf(c)===reg){c.arr=0;c.lo=0;c.li=0;}});news('Abriu a janela de transferências '+(reg==='eu'?'na Europa':'no Brasil e na América do Sul')+'.','transf');}
     if(!a&&b){news('Fechou a janela de transferências '+(reg==='eu'?'na Europa':'no Brasil e na América do Sul')+'.','transf');G.clients.forEach(id=>{const p=G.P[id];const c=club(p);if(p.promise&&c&&regOf(c)===reg){p.promise=null;p.trust=clamp(p.trust-25,0,100);p.morale=clamp(p.morale-15,0,100);news('A janela fechou e você não cumpriu a promessa de transferir '+p.name+'. Ele está furioso.','agencia');}});}});
   worldDay(d,t);}
-function nextWeek(){if(G&&G.smPend&&G.smPend.length&&!(G.smq&&G.smq.length))smFlush();if(!G||G.over||G.mgOff||G.live||G.lgEnd||G.ntc||G.paper||G.yrec||(G.phoneQ&&G.phoneQ.length)||(G.cer&&G.cer.length)||G.neg||G.events.length||G.evRes||G.summ.length||G.wk||(G.smq&&G.smq.length)||ui.modal)return;
+function nextWeek(){if(G&&!G._calFix){G._calFix=1;try{calFix();}catch(e){}}if(G&&G.smPend&&G.smPend.length&&!(G.smq&&G.smq.length))smFlush();if(!G||G.over||G.mgOff||G.live||G.lgEnd||G.ntc||G.paper||G.yrec||(G.phoneQ&&G.phoneQ.length)||(G.cer&&G.cer.length)||G.neg||G.events.length||G.evRes||G.summ.length||G.wk||(G.smq&&G.smq.length)||ui.modal)return;
   if(G.lw)return nwRun();
   const snap={},rep0=G.rep,off0=G.offers.length,d0=G.d;G.clients.forEach(id=>{const p=G.P[id];snap[id]={ovr:p.ovr,inj:p.injury,m:p.morale,t:p.trust};});G.wlog=[];
   fxWeek();let inc=0;G.clients.forEach(id=>{const p=G.P[id];if(p.club!=null)inc+=p.wage*(p.comm||0)/100*fxMul(club(p));});
@@ -5504,14 +5504,22 @@ let MGR_SA=false;
 function mgrShift(c){if((c.cbr||c.t==='B'||c.t==='S')&&!c._sh){c.lbl=String(c.Y);c._sh=1;return;}const ds=[];(c.rounds||[]).forEach(r=>ds.push(r.d));(c.ko||[]).forEach(st=>st.d.forEach(x=>ds.push(x)));if(!ds.length||c._sh)return;
   const Y=c.Y,first=dayOf(Y,1,c.t==='L'?17:24),end=dayOf(Y,11,28),a=Math.min(...ds),b=Math.max(...ds),f=b-a>end-first?(end-first)/(b-a):1,mp=x=>first+Math.round((x-a)*f);
   (c.rounds||[]).forEach(rd=>rd.d=mp(rd.d));(c.ko||[]).forEach(st=>st.d=st.d.map(mp));c.lbl=String(Y);c._sh=1;}
-function mgrShiftSA(Y){for(const k in G.comps){const c=G.comps[k];if(c.Y===Y)mgrShift(c);}}
+function mgrShiftSA(Y){for(const k in G.comps){const c=G.comps[k];if(c.Y===Y)mgrShift(c);}calFix();}
+/* copas nacionais não podem cair colado (±2 dias) nas continentais nem na liga: como a CBF faz, a data da copa anda para a semana livre mais próxima.
+   Só mexe em fases que ainda não começaram. */
+function calFix(){if(!G||!G.comps)return;const busyBy={};
+  const mark=(reg,d)=>{(busyBy[reg]||(busyBy[reg]=new Set())).add(d);};
+  for(const k in G.comps){const c=G.comps[k];if(c.t==='K')continue;(c.rounds||[]).forEach(r=>{mark(c.reg,r.d);if(c.t==='L')mark(c.reg,r.d+1);});(c.ko||[]).forEach(st=>st.d.forEach(d=>mark(c.reg,d)));}
+  for(const k in G.comps){const c=G.comps[k];if(c.t!=='K'||!c.ko)continue;const B=busyBy[c.reg]||new Set(),bad=d=>{for(let x=d-2;x<=d+2;x++)if(B.has(x))return true;return false;};let prev=-1e9;
+    c.ko.forEach(st=>{const played=st.ties&&st.ties.some(t=>t.m.some(m=>m&&m[2]>=0));st.d=st.d.map(d=>{if(played||d<=G.d||(!bad(d)&&d>prev+5)){prev=Math.max(prev,d);return d;}
+      const s0=Math.max(d-6,prev+6,G.d+1);for(let x=s0;x<=s0+70;x++){const w=ymd(x).w;if(![2,3,4].includes(w)||bad(x))continue;prev=x;return x;}const x=Math.max(d,prev+6);prev=x;return x;});});}}
 function mgrSAInit(top,cdb,lib){delete G.comps[cdb.id];delete G.comps[lib.id];
   for(const li of RLG().filter(i=>LG[i].reg==='sa'&&!LG[i].top)){const cup=mkCupX(li,2026);if(cup)G.comps[cup.id]=cup;}
   const xs=qStr(7,30),lq=fillTo(top(0,6).concat(top(LGI('arg'),6),top(LGI('uru'),3),top(LGI('col'),4),top(LGI('ecu'),3),xs.slice(0,9)),32,xs.concat(top(LGI('arg'),12),top(0,20)));
   const lb=mkLIB(2026,lq,false);G.comps[lb.id]=lb;delete G.comps['SUL2026'];{const sl=mkSUL(2026,sulTeams(top,lq));G.comps[sl.id]=sl;}mgrShiftSA(2026);G.uni=1;
   /* contratos e empréstimos acabam em dezembro, junto com a temporada */
   allP().forEach(p=>{if(p.ce!=null&&p.ce%12!==11)p.ce=Math.floor(p.ce/12)*12+11;if(p.loan&&p.loan.end!=null&&p.loan.end%12!==11)p.loan.end=Math.floor(p.loan.end/12)*12+11;});
-  let d=dayOf(2026,1,12);while(ymd(d).w!==1)d--;G.d=d;G.clubs.forEach(c=>{if(c.coach)c.coach.since=G.d;});}
+  let d=dayOf(2026,1,12);while(ymd(d).w!==1)d--;G.d=d;calFix();G._calFix=1;G.clubs.forEach(c=>{if(c.coach)c.coach.since=G.d;});}
 /* fim de temporada no calendário único: um resumão do futebol mundial */
 function mgrSeasonEnd(y){const lbl=String(y),n0=G.summ.length;seasonSummary('eu',lbl);seasonSummary('sa',lbl);const P=G.summ.splice(n0);if(!P.length)return;const s=P[0];
   P.slice(1).forEach(x=>['champs','tops','lines','awards','prizes','cc','cards'].forEach(k=>{if(x[k])s[k]=(s[k]||[]).concat(x[k]);}));s.region='all';
@@ -6331,7 +6339,7 @@ function vCal(){const cm=ui.calM!=null?ui.calM:curMonth(),y=Math.floor(cm/12),mo
   const up=[];const nd=calData(G.d,G.d+75);Object.keys(nd).map(Number).sort((a,b)=>a-b).forEach(d=>nd[d].forEach(e=>{if(e.k!=='jogo'&&e.k!=='own'&&up.length<4)up.push([d,e]);}));
   return'<section class="card c-teal calc">'+cardH('clock','Calendário','<div class="calnav"><button class="btn sm" data-a="calm" data-v="-1" aria-label="Mês anterior">‹</button><b>'+MES[mo-1]+' '+y+'</b><button class="btn sm" data-a="calm" data-v="1" aria-label="Próximo mês">›</button></div>')+
    '<p class="small muted">A cor do dia mostra o tipo de evento (dia com mais de um tipo fica dividido). Contorno: semana atual. Toque num dia para ver os detalhes.</p><div class="calg">'+['seg','ter','qua','qui','sex','sáb','dom'].map(w=>'<span class="cw">'+w+'</span>').join('')+cells+'</div>'+
-   '<div class="calleg"><span><i class="weu"></i>Janela Europa</span><span><i class="wsa"></i>Janela Brasil</span>'+Object.entries(CALK).filter(([k])=>k!=='own'||G.own).map(([k,v])=>'<span><i class="dt '+v[1]+'"></i>'+v[0]+'</span>').join('')+'</div>'+
+   '<div class="calleg"><span><i class="weu"></i>Janela Europa</span><span><i class="wsa"></i>Janela Brasil</span>'+Object.entries(CALK).filter(([k])=>(k!=='own'||G.own)&&!(G.mgr&&['jogo','cur','gala','ctr'].includes(k))).map(([k,v])=>'<span><i class="dt '+v[1]+'"></i>'+v[0]+'</span>').join('')+'</div>'+
    '<div class="calsel"><span class="lbl">'+fdate(sel,true)+'</span>'+(se.length?calMerge(se).map(e=>e.mt?'<div class="cev cevm"><i class="dt '+CALK[e.k][1]+'"></i>'+vsBox(e.mt.H,e.mt.A,e.mt.s,esc(e.mt.cs+' · '+e.mt.who.join(', ')),'sm')+'</div>':'<div class="cev"><i class="dt '+CALK[e.k][1]+'"></i><span>'+esc(e.t)+'</span></div>').join(''):'<p class="small muted">Nada marcado neste dia.</p>')+'</div>'+
    (up.length?'<div class="calsel"><span class="lbl">Próximas datas</span>'+up.map(([d,e])=>'<div class="cev"><i class="dt '+CALK[e.k][1]+'"></i><span><b>'+fdate(d)+'</b> · '+esc(e.t)+'</span></div>').join('')+'</div>':'')+'</section>';}
 const CALA={
@@ -6710,7 +6718,7 @@ function awardRows(p,k){const m=motmOf(p,k),L=awardsOf(p);if(!m&&!L.length)retur
 /* ================= RETRÁTEIS, VOLTA AO PAINEL E AJUSTES DE LAYOUT ================= */
 const tglB=(a,open,lbl,pid)=>'<button class="tgl" data-a="'+a+'"'+(pid!=null?' data-p="'+pid+'"':'')+' aria-expanded="'+!!open+'" aria-label="'+(open?'Recolher ':'Expandir ')+esc(lbl)+'">'+chevI(open?1:0)+'</button>';
 function vCalT(){const H='<h2>'+icoS('clock')+'Calendário</h2>';if(ui.calOpen)return vCal().replace(H,H+tglB('caltog',1,'calendário'));
-  return'<section class="card c-teal calc cal-min"><div class="card-h">'+H+tglB('caltog',0,'calendário')+'</div><p class="small muted">Jogos dos seus clientes, janelas e datas da temporada.</p></section>';}
+  return'<section class="card c-teal calc cal-min"><div class="card-h">'+H+tglB('caltog',0,'calendário')+'</div><p class="small muted">'+(G.mgr?'Jogos do seu time, janelas de transferência e datas da temporada.':'Jogos dos seus clientes, janelas e datas da temporada.')+'</p></section>';}
 function offCard2(p){const open=!!(ui.offOpen&&ui.offOpen[p.id]);let h=offCard(p);const i=h.indexOf('</div><div class="offg">');if(i<0)return h;
   h=h.slice(0,i)+tglB('offtog',open,'perfil de '+p.name,p.id)+h.slice(i);if(open)return h;
   const o=offOf(p);return h.slice(0,i)+tglB('offtog',0,'perfil de '+p.name,p.id)+'</div><div class="small muted offsum">'+fmtN(o.fol)+' seguidores · patrimônio '+fmt(o.pat)+(o.plan?' · pós-carreira: '+PLANS[o.plan][0]:'')+'</div></article>';}
@@ -8512,7 +8520,7 @@ function vClubW(){if(!G._mwFix||!G._susFix)gloryUpd();const o=G.own,c=ownC(),mg=
   let h=sub==='time'?'':'<div class="cw-h">'+crest(c,40)+'<div class="grow"><span class="eyebrow">'+esc(c.n)+' · '+(mg?'técnico':pres?'presidente':'dono, '+o.pct+'% das ações')+'</span><h2>'+icoS(nv[2])+esc(nv[1])+'</h2><p class="small muted">'+esc(CW_TIP[sub])+'</p></div></div>';
   if(subs){ss=(ui.oss||{})[sub]||subs[0][0];if(!subs.some(x=>x[0]===ss))ss=subs[0][0];
     h+='<div class="seg cw-seg" role="tablist">'+subs.map(x=>'<button role="tab" data-a="oss" data-k="'+sub+'" data-v="'+x[0]+'" aria-pressed="'+(ss===x[0])+'">'+esc(x[1]||(pres?'Presidência':'Sociedade'))+'</button>').join('')+'</div>';}
-  if(sub==='geral')h+=(mg?wcCardH()+mgrNextH(c):'')+grpBar()+ownGeral(o,c,fin,pos,pres,cwComps(c)+cwForm(c))+(mg?'<section><div class="sec-h"><h2>Seu time titular</h2><p>Para mudar esquema, estilo ou jogadores, use a aba Time.</p></div>'+mgrPitch(c,1)+'<div class="acts"><button class="btn" data-a="osub" data-v="time">Mudar escalação</button></div></section>'+mgrNews():coachRepH2(o,c)+'<section><div class="sec-h"><h2>Time titular de '+esc(c.coach.n)+'</h2><p>Os 11 que o técnico escalaria hoje. Lesionados e suspensos ficam de fora.</p></div>'+pitchHTML(xiOf(c.id))+'</section>');
+  if(sub==='geral')h+=(mg?wcCardH()+mgrNextH(c)+vCalT():'')+grpBar()+ownGeral(o,c,fin,pos,pres,cwComps(c)+cwForm(c))+(mg?'<section><div class="sec-h"><h2>Seu time titular</h2><p>Para mudar esquema, estilo ou jogadores, use a aba Time.</p></div>'+mgrPitch(c,1)+'<div class="acts"><button class="btn" data-a="osub" data-v="time">Mudar escalação</button></div></section>'+mgrNews():coachRepH2(o,c)+'<section><div class="sec-h"><h2>Time titular de '+esc(c.coach.n)+'</h2><p>Os 11 que o técnico escalaria hoje. Lesionados e suspensos ficam de fora.</p></div>'+pitchHTML(xiOf(c.id))+'</section>');
   else if(sub==='time')h+=ss==='tec'?mgrCoach(o,c):mgrTime(o,c);
   else if(sub==='elenco')h+=ss==='base'?ownBase(o,c,'sq'):ss==='rel'?ownRel(o,c):ownElenco(o,c,ss);
   else if(sub==='tr')h+=ownTr(o,c,ss);
